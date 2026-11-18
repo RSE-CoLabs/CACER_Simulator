@@ -7,6 +7,7 @@ from typing import Any
 import pandas as pd
 
 from source.energy.CACER_flows import ENERGY_COLUMNS
+from source.energy.contracts import ProfileContract
 
 
 @dataclass(slots=True)
@@ -190,6 +191,14 @@ def CACER_shared_energy(
     recap: Mapping[str, Any],
 ) -> SharedEnergyResults:
     """Calculate all aggregate, shared, and incentive-eligible energy tables."""
+    if not user_flows:
+        raise ValueError("user_flows must contain at least one user")
+    for user_id, frame in user_flows.items():
+        ProfileContract(
+            f"user flow {user_id!r}",
+            required_columns=ENERGY_COLUMNS,
+            allow_nan=True,
+        ).normalize(frame)
     incentive_hourly, incentive_yearly = CACER_shared_energy_for_TIP(
         user_flows,
         user_types,

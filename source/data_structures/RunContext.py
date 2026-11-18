@@ -5,11 +5,12 @@ from __future__ import annotations
 import platform
 import re
 import sys
+import warnings
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Mapping
+from typing import Any, Literal, Mapping, cast
 
 
 DOMAIN_NAMES = ("config", "load", "energy", "grid", "finance", "reporting")
@@ -34,10 +35,44 @@ class PipelineOptions:
         object.__setattr__(self, "settings", _immutable_mapping(self.settings))
 
 
+LoadMode = Literal["disabled", "external", "generated"]
+LOAD_MODES: frozenset[str] = frozenset(
+    {"disabled", "external", "generated"}
+)
+LEGACY_LOAD_MODE_ALIASES = {"emulator_v1": "generated"}
+
+
+# Architecture: Select exactly one load pipeline behavior and its mode-specific settings.
+
+@dataclass(frozen=True, slots=True)
+class LoadPipelineOptions:
+    mode: LoadMode = "generated"
+    settings: Mapping[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        mode = str(self.mode)
+        if mode in LEGACY_LOAD_MODE_ALIASES:
+            replacement = LEGACY_LOAD_MODE_ALIASES[mode]
+            warnings.warn(
+                f"Load mode {mode!r} is deprecated; use {replacement!r}.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            mode = replacement
+        if mode not in LOAD_MODES:
+            raise ValueError(f"load mode must be one of {sorted(LOAD_MODES)}")
+        object.__setattr__(self, "mode", cast(LoadMode, mode))
+        object.__setattr__(self, "settings", _immutable_mapping(self.settings))
+
+    @property
+    def enabled(self) -> bool:
+        return self.mode != "disabled"
+
+
 # Architecture: Define the default load-stage execution mode.
 
-def _default_load_options() -> PipelineOptions:
-    return PipelineOptions(version="emulator_v1")
+def _default_load_options() -> LoadPipelineOptions:
+    return LoadPipelineOptions()
 
 
 # Architecture: Define the default energy-stage execution mode and feature flags.
@@ -88,7 +123,7 @@ def _default_reporting_options() -> PipelineOptions:
 
 class SimulationOptions:
     config: PipelineOptions = field(default_factory=PipelineOptions)
-    load: PipelineOptions = field(default_factory=_default_load_options)
+    load: LoadPipelineOptions = field(default_factory=_default_load_options)
     energy: PipelineOptions = field(default_factory=_default_energy_options)
     grid: PipelineOptions = field(default_factory=_default_grid_options)
     finance: PipelineOptions = field(default_factory=_default_finance_options)
@@ -100,7 +135,7 @@ class SimulationOptions:
     def from_modes(
         cls,
         *,
-        load_mode: str = "emulator_v1",
+        load_mode: str = "generated",
         hp_mode: str = "disabled",
         pv_mode: str = "simulated",
         battery_enabled: bool = True,
@@ -114,11 +149,8 @@ class SimulationOptions:
         reporting_settings: Mapping[str, Any] | None = None,
     ) -> SimulationOptions:
         """Build validated pipeline options from the public simulation modes."""
-        load_modes = {"emulator_v1", "emulator_v2", "external"}
         hp_modes = {"non_optimized", "optimized", "external", "disabled"}
         pv_modes = {"simulated", "external", "disabled"}
-        if load_mode not in load_modes:
-            raise ValueError(f"load_mode must be one of {sorted(load_modes)}")
         if hp_mode not in hp_modes:
             raise ValueError(f"hp_mode must be one of {sorted(hp_modes)}")
         if pv_mode not in pv_modes:
@@ -134,8 +166,8 @@ class SimulationOptions:
             }
         )
         return cls(
-            load=PipelineOptions(
-                version=load_mode,
+            load=LoadPipelineOptions(
+                mode=cast(LoadMode, load_mode),
                 settings=load_values,
             ),
             energy=PipelineOptions(settings=energy_values),

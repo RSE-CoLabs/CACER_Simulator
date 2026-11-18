@@ -8,7 +8,12 @@ from typing import Any, Mapping
 
 import pandas as pd
 
-from source.config import run_config_pipeline
+from source.config import (
+    run_config_pipeline,
+    validate_inputs,
+    write_input_manifest,
+)
+from source.config.utilities import selected_config_path
 from source.data_structures import (
     ConfigResults,
     EnergyResults,
@@ -59,6 +64,20 @@ def run_simulation(
         supplied = external_results or {}
         if not isinstance(supplied, Mapping):
             raise TypeError("external_results must be a mapping")
+
+        config_path = selected_config_path(
+            run_context.input_root,
+            run_context.options.config.settings,
+        )
+        if config_path.is_file():
+            manifest_path = write_input_manifest(run_context, config_path)
+            summary["input_manifest"] = manifest_path.name
+            validation = validate_inputs(run_context, config_path=config_path)
+            validation.raise_for_errors()
+            summary["validation_warnings"] = [
+                issue.render() for issue in validation.warnings
+            ]
+            _write_summary(summary_path, summary)
 
         current_stage = "config"
         stage_started = perf_counter()
@@ -178,8 +197,7 @@ def _initial_summary(run_context: RunContext) -> dict[str, Any]:
             },
             "load": {
                 "enabled": options.load.enabled,
-                "version": options.load.version,
-                "mode": options.load.version,
+                "mode": options.load.mode,
             },
             "energy": {
                 "enabled": options.energy.enabled,
@@ -216,7 +234,7 @@ def _initial_summary(run_context: RunContext) -> dict[str, Any]:
             },
         },
         "options": {
-            "load_mode": options.load.version,
+            "load_mode": options.load.mode,
             "hp_mode": options.energy.settings.get("hp_mode"),
             "pv_mode": options.energy.settings.get("pv_mode"),
             "battery_enabled": options.energy.settings.get(

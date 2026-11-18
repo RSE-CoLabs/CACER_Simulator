@@ -8,7 +8,8 @@ from typing import Any
 import pandas as pd
 import pandapower as pp
 
-from source.config.utilities import resolve_path
+from source.config.contracts_v2 import CanonicalScenarioV2
+from source.config.utilities import resolve_input_path
 from source.data_structures import (
     ConfigResults,
     EnergyResults,
@@ -18,7 +19,11 @@ from source.data_structures import (
 )
 from source.grid.analysis import summarize_violations
 from source.grid.load_flow import load_flow_simulator
-from source.grid.network import NetworkInputs, create_network
+from source.grid.network import (
+    NetworkInputs,
+    create_network,
+    validate_network_inputs,
+)
 
 
 NETWORK_SHEETS = {
@@ -54,8 +59,16 @@ def run_grid_pipeline(
         raise TypeError("Grid pipeline requires upstream EnergyResults")
 
     settings = selected_options.settings
-    workbook_path = _grid_workbook_path(run_context, config_results, settings)
-    inputs = load_network_inputs(workbook_path)
+    scenario = config_results.canonical_scenario
+    if scenario is None:
+        raise ValueError(
+            "Grid execution requires a validated Alternative A scenario"
+        )
+    scenario_root = config_results.metadata.get("scenario_root")
+    if scenario_root is None:
+        raise ValueError("Grid execution requires scenario_root metadata")
+    inputs = load_canonical_network_inputs(scenario)
+    input_source = str(Path(scenario_root) / "scenario.yml")
     network_mode = str(settings.get("network_mode", "create")).lower()
     if network_mode == "create":
         network = create_network(
@@ -69,7 +82,7 @@ def run_grid_pipeline(
         if network_path is None:
             raise ValueError("external network mode requires network_path")
         network = pp.from_pickle(
-            str(resolve_path(run_context.repository_root, network_path))
+            str(resolve_input_path(run_context.input_root, network_path))
         )
     else:
         raise ValueError("network_mode must be create or external")
@@ -117,11 +130,14 @@ def run_grid_pipeline(
         metadata={
             "domain": "grid",
             "enabled": True,
-            "version": selected_options.version or "legacy",
+            "version": selected_options.version or "alternative-a",
             "status": "completed",
             "network_mode": network_mode,
             "load_flow_mode": load_flow_mode,
-            "workbook_path": str(workbook_path),
+            "input_source": input_source,
+            "input_schema_version": config_results.metadata.get(
+                "input_schema_version"
+            ),
             "element_counts": network_element_counts(network),
         },
     )
@@ -135,12 +151,177 @@ def load_network_inputs(path: Path) -> NetworkInputs:
         for sheet in NETWORK_SHEETS.values()
         if sheet in workbook.sheet_names
     }
-    return NetworkInputs(
+    inputs = NetworkInputs(
         **{
             field: sheets.get(sheet, pd.DataFrame())
             for field, sheet in NETWORK_SHEETS.items()
         }
     )
+    validate_network_inputs(inputs, source=f"legacy workbook {path}")
+    return inputs
+
+
+def load_canonical_network_inputs(
+    scenario: CanonicalScenarioV2,
+) -> NetworkInputs:
+    """Adapt validated canonical grid entities to calculation-facing tables."""
+    bus_names = {row.bus_id: row.name for row in scenario.grid_buses}
+    connections = {
+        (row.target_type, row.target_id): row
+        for row in scenario.grid_connections
+    }
+    participants = {
+        row.participant_id: row for row in scenario.participants
+    }
+
+    loads: list[dict[str, Any]] = []
+    for grid_load in scenario.grid_loads:
+        if not grid_load.active:
+            continue
+        connection = connections[("grid_load", grid_load.grid_load_id)]
+        loads.append(
+            {
+                "name": grid_load.name,
+                "bus name": bus_names[connection.bus_id],
+                "p_mw": 0.0,
+                "power factor": grid_load.power_factor,
+                "id_pod": grid_load.pod_id,
+                "type": grid_load.profile_type,
+            }
+        )
+    for connection in scenario.grid_connections:
+        if connection.target_type != "participant":
+            continue
+        participant = participants[connection.target_id]
+        if not participant.active:
+            continue
+        loads.append(
+            {
+                "name": participant.name,
+                "bus name": bus_names[connection.bus_id],
+                "p_mw": 0.0,
+                "power factor": 1.0,
+                "id_pod": participant.participant_id,
+                "type": (
+                    "prosumer"
+                    if any(
+                        row.owner_participant_id == participant.participant_id
+                        for row in scenario.generation_assets
+                    )
+                    else "consumer"
+                ),
+            }
+        )
+
+    generators = []
+    for asset in scenario.generation_assets:
+        connection = connections.get(("generation_asset", asset.asset_id))
+        if connection is None:
+            continue
+        generators.append(
+            {
+                "name": asset.asset_id,
+                "bus name": bus_names[connection.bus_id],
+                "p_mw": asset.capacity_kw / 1000,
+                "power factor": 1.0,
+            }
+        )
+
+    inputs = NetworkInputs(
+        buses=pd.DataFrame(
+            [
+                {
+                    "name": row.name,
+                    "base kv": row.nominal_voltage_kv,
+                    "vmin": row.minimum_voltage_pu,
+                    "vmax": row.maximum_voltage_pu,
+                    "x": (
+                        row.x_coordinate
+                        if row.x_coordinate is not None
+                        else float("nan")
+                    ),
+                    "y": (
+                        row.y_coordinate
+                        if row.y_coordinate is not None
+                        else float("nan")
+                    ),
+                }
+                for row in scenario.grid_buses
+            ]
+        ),
+        external_grid=pd.DataFrame(
+            [
+                {
+                    "name": row.source_id,
+                    "bus": bus_names[row.bus_id],
+                    "voltage": row.voltage_pu,
+                    "s_sc_max_mva": row.maximum_short_circuit_power_mva,
+                    "s_sc_min_mva": row.minimum_short_circuit_power_mva,
+                }
+                for row in scenario.grid_external_sources
+            ]
+        ),
+        transformers=pd.DataFrame(
+            [
+                {
+                    "name": row.transformer_id,
+                    "name from": bus_names[row.high_voltage_bus_id],
+                    "name to": bus_names[row.low_voltage_bus_id],
+                    "Snom [MVA]": row.rated_power_mva,
+                    "short circuit [%]": row.short_circuit_voltage_percent,
+                    "short circuit power factor": (
+                        row.short_circuit_power_factor
+                    ),
+                    "pfe_kw": row.iron_loss_kw,
+                    "i0_percent": row.no_load_current_percent,
+                }
+                for row in scenario.grid_transformers
+            ]
+        ),
+        lines=pd.DataFrame(
+            [
+                {
+                    "name": row.line_id,
+                    "name from": bus_names[row.from_bus_id],
+                    "name to": bus_names[row.to_bus_id],
+                    "r [ohm]": row.resistance_ohm,
+                    "x [ohm]": row.reactance_ohm,
+                    "rate [kA]": row.maximum_current_ka,
+                }
+                for row in scenario.grid_lines
+            ]
+        ),
+        switches=pd.DataFrame(
+            [
+                {
+                    "name": row.switch_id,
+                    "bus name": bus_names[row.from_bus_id],
+                    "element": bus_names[row.to_bus_id],
+                    "stato": row.closed,
+                    "et": "b",
+                }
+                for row in scenario.grid_switches
+            ]
+        ),
+        loads=pd.DataFrame(
+            loads,
+            columns=(
+                "name",
+                "bus name",
+                "p_mw",
+                "power factor",
+                "id_pod",
+                "type",
+            ),
+        ),
+        generators=pd.DataFrame(
+            generators,
+            columns=("name", "bus name", "p_mw", "power factor"),
+        ),
+        storage=pd.DataFrame(),
+    )
+    validate_network_inputs(inputs, source="canonical scenario")
+    return inputs
 
 
 def energy_exchange_profiles(results: EnergyResults) -> pd.DataFrame:
@@ -263,18 +444,3 @@ def _validate_required_pods(
         )
 
 
-def _grid_workbook_path(
-    run_context: RunContext,
-    config_results: ConfigResults,
-    settings: Mapping[str, Any],
-) -> Path:
-    configured = settings.get("workbook_path")
-    if configured is not None:
-        return resolve_path(run_context.repository_root, configured)
-    migrated = run_context.input_root / "grid" / "example_network.xlsx"
-    if migrated.exists():
-        return migrated
-    return resolve_path(
-        run_context.repository_root,
-        config_results.configuration["filename_data"],
-    )

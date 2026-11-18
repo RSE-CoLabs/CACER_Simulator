@@ -9,11 +9,11 @@ import pandas as pd
 import yaml
 
 from source.config.initialization import initialize_configuration
-from source.config.utilities import load_yaml, resolve_path
+from source.config.input_readers import read_configuration_source
+from source.config.utilities import selected_config_path
+from source.config.validation import validate_inputs
 from source.data_structures import (
-    BuildingProperties,
     ConfigResults,
-    HeatPumpProperties,
     PipelineOptions,
     RunContext,
 )
@@ -41,47 +41,20 @@ def run_config_pipeline(
         return results
 
     config_path = _config_path(run_context, selected_options.settings)
-    settings = load_yaml(config_path)
-    _validate_settings(settings, config_path)
-
-    user_workbook = resolve_path(
-        run_context.repository_root,
-        settings["filename_users_CACER_xls"],
+    validation = validate_inputs(run_context, config_path=config_path)
+    validation.raise_for_errors()
+    validation_warnings = tuple(
+        issue.render() for issue in validation.warnings
     )
-    tariff_periods_path = resolve_path(
-        run_context.repository_root,
-        settings["filename_giorni_tipo"],
-    )
-    municipalities_path = resolve_path(
-        run_context.repository_root,
-        settings["filename_comuni_italiani"],
-    )
-    building_properties_path = resolve_path(
-        run_context.repository_root,
-        settings["building_properties_folder"],
-    )
-    heat_pump_properties_path = resolve_path(
-        run_context.repository_root,
-        settings["hp_properties_folder"],
-    )
-    user_rows = pd.read_excel(user_workbook, sheet_name="Utenti")
-    tariff_periods = pd.read_csv(tariff_periods_path)
-    municipalities = pd.read_csv(municipalities_path, encoding="unicode_escape")
-    building_properties = _load_property_catalog(
-        building_properties_path,
-        BuildingProperties,
-    )
-    heat_pump_properties = _load_property_catalog(
-        heat_pump_properties_path,
-        HeatPumpProperties,
-    )
+    source = read_configuration_source(run_context.input_root, config_path)
+    settings = source.settings
 
     normalized = initialize_configuration(
         settings,
-        tariff_periods,
-        user_rows,
-        building_properties,
-        heat_pump_properties,
+        source.tariff_periods,
+        source.user_rows,
+        source.building_properties,
+        source.heat_pump_properties,
     )
     artifacts = _save_configuration_snapshot(run_context.config_output, normalized)
     results = config_results or ConfigResults()
@@ -98,7 +71,7 @@ def run_config_pipeline(
         "recap": normalized.recap,
     }
     results.data_structures = {
-        "municipalities": municipalities,
+        "municipalities": source.municipalities,
         "membership_matrix": normalized.matrices.membership,
         "user_entry_matrix": normalized.matrices.user_entry,
         "plant_type_operation_matrix": normalized.matrices.plant_type_operation,
@@ -106,19 +79,19 @@ def run_config_pipeline(
         "domain_objects": normalized.domain_objects,
     }
     results.normalized = normalized
+    results.canonical_scenario = source.canonical_scenario
     results.artifacts = artifacts
     results.metadata.update(
         {
             "domain": "config",
             "enabled": True,
-            "version": selected_options.version,
+            "version": selected_options.version or source.schema_version,
             "status": "completed",
+            "input_root": str(run_context.input_root),
             "config_path": str(config_path),
-            "user_workbook": str(user_workbook),
-            "tariff_periods_path": str(tariff_periods_path),
-            "municipalities_path": str(municipalities_path),
-            "building_properties_path": str(building_properties_path),
-            "heat_pump_properties_path": str(heat_pump_properties_path),
+            **source.metadata,
+            "input_schema_version": source.schema_version,
+            "validation_warnings": validation_warnings,
         }
     )
     return results
@@ -130,41 +103,7 @@ def _config_path(
     run_context: RunContext,
     settings: Mapping[str, Any],
 ) -> Path:
-    configured_path = settings.get("config_path")
-    if configured_path is not None:
-        return resolve_path(run_context.repository_root, configured_path)
-    return run_context.input_root / "config" / "config.yml"
-
-
-# Architecture: Validate required configuration paths and settings before initialization.
-
-def _validate_settings(settings: Mapping[str, Any], config_path: Path) -> None:
-    required = {
-        "start_date",
-        "project_lifetime_yrs",
-        "delta_t",
-        "type_of_cacer",
-        "category_id",
-        "filename_users_CACER_xls",
-        "filename_giorni_tipo",
-        "filename_comuni_italiani",
-        "building_properties_folder",
-        "hp_properties_folder",
-        "provincia_it",
-        "rand_factor",
-        "rand_factor_noCER",
-        "pv_derating_factor",
-        "dod",
-        "round_trip_efficiency",
-        "battery_derating_factor",
-    }
-    missing = sorted(required.difference(settings))
-    if missing:
-        raise ValueError(f"Missing required settings in {config_path}: {missing}")
-    if int(settings["project_lifetime_yrs"]) <= 0:
-        raise ValueError("project_lifetime_yrs must be greater than zero")
-    if not isinstance(settings["category_id"], Mapping):
-        raise ValueError("category_id must be a mapping")
+    return selected_config_path(run_context.input_root, settings)
 
 
 # Architecture: Persist normalized configuration artifacts for reproducible downstream use.
@@ -235,19 +174,3 @@ def _save_configuration_snapshot(
             sheet_name="plant_operation_matrix",
         )
     return tuple(paths.values())
-
-
-# Architecture: Load optional property catalogs used to build typed domain objects.
-
-def _load_property_catalog(
-    directory: Path,
-    model_type: type[BuildingProperties] | type[HeatPumpProperties],
-) -> dict[str, Any]:
-    if not directory.is_dir():
-        raise FileNotFoundError(f"Configuration directory not found: {directory}")
-    catalog: dict[str, Any] = {}
-    for path in sorted(directory.glob("*.yml")):
-        catalog[path.stem] = model_type.model_validate(load_yaml(path))
-    if not catalog:
-        raise ValueError(f"No YAML configuration files found in {directory}")
-    return catalog

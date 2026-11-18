@@ -1,0 +1,891 @@
+schema_version: alternative-a-v1
+scenario_id: reference_v2
+name: Migrated legacy CER scenario
+simulation:
+  start_date: '2026-01-01'
+  duration_years: 1
+  timestep_minutes: 15
+  random_seed: 0
+  participating_load_random_variation_percent: 5.0
+  non_participating_load_random_variation_percent: 2.0
+community:
+  community_id: community_reference_v2
+  name: Migrated CER community
+  type: CER
+  province: Milano
+  location_id: milano
+technical_assumptions:
+  medium_voltage_loss_fraction: 0.023
+  low_voltage_loss_fraction: 0.052
+  transmission_tariff_eur_per_mwh: 10.57
+  avoided_distribution_eur_per_mwh: 0.65
+  avoided_grid_low_voltage_eur_per_kwh: 0.026
+  avoided_grid_medium_voltage_eur_per_kwh: 0.012
+  pv_annual_derating_fraction: 0.01
+  battery_derating_fraction_per_cycle: 6.35e-05
+  battery_depth_of_discharge_fraction: 0.8
+  battery_round_trip_efficiency_fraction: 0.9
+modules:
+  load:
+    mode: generated
+  energy: simulate
+  grid: execute
+  finance: execute
+  reporting: execute
+references:
+  scenario_data: scenario_data.xlsx
+  network_data: network_data.xlsx
+  technology_catalog: technology_catalog.xlsx
+  load_profiles: load_profiles.xlsx
+  climate_catalog: climate_catalog.xlsx
+  economic_catalog: economic_catalog.xlsx
+  output_presets: output_presets.yml
+reference_catalogs:
+  participant_categories:
+  - id: domestico
+    name: domestico
+    code: D
+  locations:
+  - id: milano
+    name: Milano
+  municipalities_dataset: italian_municipalities
+legacy_metadata:
+  source: input_data/config/config.yml
+  source_sha256: a173b79a3587b5f09528acb1fde80b8981b8a79c0834e4c83db6e680551f53a3
+  source_role: schema_v1_rollback_and_parity_evidence
+  applies_to: reference_v2_authority_only
+  mappings:
+  - source_key: schema_version
+    source_value: 1
+    status: mapped
+    target: scenario.yml#schema_version
+  - source_key: start_date
+    source_value: '2026-01-01'
+    status: mapped
+    target: scenario.yml#simulation.start_date
+  - source_key: project_lifetime_yrs
+    source_value: 1
+    status: mapped
+    target: scenario.yml#simulation.duration_years
+  - source_key: type_of_cacer
+    source_value: CER
+    status: mapped
+    target: scenario.yml#community.type
+  - source_key: flag_condominium_bills
+    source_value: true
+    status: intentionally_excluded
+    reason: Deprecated compatibility flag with no native pipeline consumer.
+  - source_key: delta_t
+    source_value: 15Min
+    status: mapped
+    target: scenario.yml#simulation.timestep_minutes
+  - source_key: provincia_it
+    source_value: Milano
+    status: mapped
+    target: scenario.yml#community.province;scenario.yml#community.location_id
+  - source_key: rand_factor
+    source_value: 5
+    status: mapped
+    target: scenario.yml#simulation.participating_load_random_variation_percent
+  - source_key: rand_factor_noCER
+    source_value: 2
+    status: mapped
+    target: scenario.yml#simulation.non_participating_load_random_variation_percent
+  - source_key: perdite_MT
+    source_value: 0.023
+    status: mapped
+    target: scenario.yml#technical_assumptions.medium_voltage_loss_fraction
+  - source_key: perdite_BT
+    source_value: 0.052
+    status: mapped
+    target: scenario.yml#technical_assumptions.low_voltage_loss_fraction
+  - source_key: TRASe
+    source_value: 10.57
+    status: mapped
+    target: scenario.yml#technical_assumptions.transmission_tariff_eur_per_mwh
+  - source_key: BTAU
+    source_value: 0.65
+    status: mapped
+    target: scenario.yml#technical_assumptions.avoided_distribution_eur_per_mwh
+  - source_key: Cpr_bt
+    source_value: 0.026
+    status: mapped
+    target: scenario.yml#technical_assumptions.avoided_grid_low_voltage_eur_per_kwh
+  - source_key: Cpr_mt
+    source_value: 0.012
+    status: mapped
+    target: scenario.yml#technical_assumptions.avoided_grid_medium_voltage_eur_per_kwh
+  - source_key: dod
+    source_value: 0.8
+    status: mapped
+    target: scenario.yml#technical_assumptions.battery_depth_of_discharge_fraction
+  - source_key: round_trip_efficiency
+    source_value: 0.9
+    status: mapped
+    target: scenario.yml#technical_assumptions.battery_round_trip_efficiency_fraction
+  - source_key: pv_derating_factor
+    source_value: 0.01
+    status: mapped
+    target: scenario.yml#technical_assumptions.pv_annual_derating_fraction
+  - source_key: battery_derating_factor
+    source_value: 6.35e-05
+    status: mapped
+    target: scenario.yml#technical_assumptions.battery_derating_fraction_per_cycle
+  - source_key: market_scenario
+    source_value: dossier_rivisto_2
+    status: mapped
+    target: economic_catalog.xlsx#scenario_assumptions.market_scenario_id
+  - source_key: load_emulator_version
+    source_value: version_1
+    status: mapped
+    target: scenario.yml#modules.load.mode
+  - source_key: filename_comuni_italiani
+    source_value: input_data\\config\\comuni_italiani.csv
+    status: mapped
+    target: scenario_data.xlsx#municipalities
+  - source_key: filename_giorni_tipo
+    source_value: input_data\\config\\fasce.csv
+    status: mapped
+    target: economic_catalog.xlsx#tariff_periods
+  - source_key: filename_data
+    source_value: input_data\\grid\\example_network.xlsx
+    status: mapped
+    target: network_data.xlsx
+  - source_key: foldername_template
+    source_value: input_data\\config\\reporting\\grid\\template\\
+    status: mapped
+    target: output_presets.yml#reporting.template_docx_base64
+  - source_key: report_parameters_yml
+    source_value: input_data\\config\\reporting\\grid\\report_parameters.yml
+    status: mapped
+    target: output_presets.yml#grid_reports
+  - source_key: filename_user_load_arera
+    source_value: input_data\\load\\profiles\\prelievo_orario_ARERA.csv
+    status: mapped
+    target: load_profiles.xlsx#arera_profiles
+  - source_key: filename_carico_input
+    source_value: input_data\\load\\profiles\\curve_carico_input.xlsx
+    status: mapped
+    target: load_profiles.xlsx#custom_profiles
+  - source_key: filename_usage_probability
+    source_value: input_data\\load\\emulator_v1\\appliance_usage_probability_v1.xlsx
+    status: mapped
+    target: load_profiles.xlsx#usage_probabilities;family_types
+  - source_key: filename_appliances_load
+    source_value: input_data\\load\\emulator_v1\\appliance_load_profile_v1.xlsx
+    status: mapped
+    target: load_profiles.xlsx#appliance_profiles
+  - source_key: CER_fees
+    source_value: input_data\\finance\\CER_fees.yml
+    status: mapped
+    target: economic_catalog.xlsx#cer_fees
+  - source_key: filename_input_PZO
+    source_value: input_data\\finance\\hourly_PZO_input.csv
+    status: mapped
+    target: economic_catalog.xlsx#zonal_prices
+  - source_key: filename_input_PUN
+    source_value: input_data\\finance\\PUN_input_data.csv
+    status: mapped
+    target: economic_catalog.xlsx#pun_prices
+  - source_key: filename_RID_input
+    source_value: input_data\\finance\\RID_input.yml
+    status: mapped
+    target: economic_catalog.xlsx#rid_parameters
+  - source_key: filename_report
+    source_value: input_data\\config\\reporting\\report.yml
+    status: mapped
+    target: output_presets.yml#reports
+  - source_key: filename_mercato
+    source_value: input_data\\finance\\mercato.yml
+    status: mapped
+    target: economic_catalog.xlsx#market_tariffs
+  - source_key: filename_input_FM_excel
+    source_value: input_data\\finance\\inputs_FM.xlsx
+    status: mapped
+    target: economic_catalog.xlsx#workbook_sections
+  - source_key: folder_weather_data
+    source_value: input_data\\energy\\weather\\
+    status: mapped
+    target: climate_catalog.xlsx#datasets
+  - source_key: filename_weather_data
+    source_value: input_data\\energy\\weather\\weather_data.csv
+    status: mapped
+    target: climate_catalog.xlsx#weather
+  - source_key: filename_future_weather_data
+    source_value: input_data\\energy\\weather\\weather_data_future_2020_2060.csv
+    status: mapped
+    target: climate_catalog.xlsx#future_weather
+  - source_key: filename_weather_data_selected_years
+    source_value: input_data\\energy\\weather\\weather_data_selected_years.csv
+    status: mapped
+    target: climate_catalog.xlsx#selected_years_weather
+  - source_key: building_properties_folder
+    source_value: input_data\\energy\\buildings\\
+    status: mapped
+    target: technology_catalog.xlsx#building_properties
+  - source_key: hp_properties_folder
+    source_value: input_data\\energy\\heat_pumps\\
+    status: mapped
+    target: technology_catalog.xlsx#heat_pump_properties
+  - source_key: filename_users_CACER_xls
+    source_value: input_data\\config\\users CACER.xlsx
+    status: mapped
+    target: scenario_data.xlsx#scenario_entities
+  - source_key: filename_template_report
+    source_value: input_data\\config\\reporting\\template\\Report_template.docx
+    status: mapped
+    target: output_presets.yml#reporting.template_docx_base64
+  - source_key: category_id
+    source_value:
+      pubblico: P
+      domestico: D
+      industriale: I
+      commerciale: C
+      ristorazione: R
+      supermercato: S
+      religioso: T
+      scuola: Q
+      bar: B
+      albergo: A
+      parrucchiere: E
+      ufficio: U
+      colonnina: X
+      utenza condominiale: W
+      altro: N
+      idro: O
+      cogeneratore: G
+    status: intentionally_excluded
+    reason: Schema-v1 category dictionary retained in Increment 2 evidence; canonical package catalogs
+      remain scenario-scoped.
+migration_metadata:
+  finance_review:
+    source_root: input_data/scenarios/reference_v2/review/finance
+    files:
+    - source: input_data/scenarios/reference_v2/review/finance/ambiguity_decision_register.csv
+      sha256: 572f62ab718b6206c2b6bfc97f2bfc18cf0dfdbc9e25cf3572c9a43d08e701fc
+      bytes: 3381
+      columns:
+      - decision_id
+      - topic
+      - question
+      - status
+      - evidence
+      - decision
+      row_count: 12
+      disposition: audit_evidence_only_not_runtime_input
+    - source: input_data/scenarios/reference_v2/review/finance/finance_consumption_inventory.csv
+      sha256: c320004aac44644c1cfb9e32fd5e114cef912adadaf43e771e081521d734a893
+      bytes: 2684
+      columns:
+      - source
+      - selector
+      - runtime_key
+      - consumer
+      - purpose
+      row_count: 21
+      disposition: audit_evidence_only_not_runtime_input
+    - source: input_data/scenarios/reference_v2/review/finance/proposed_canonical_tables.csv
+      sha256: 37feb6202640dc963f8b9c14146098e69cea8e4628e9ad52a7a38780def3c5ae
+      bytes: 2345
+      columns:
+      - canonical_path
+      - purpose
+      - format
+      - primary_key
+      - required_fields
+      - relationships
+      row_count: 15
+      disposition: audit_evidence_only_not_runtime_input
+    - source: input_data/scenarios/reference_v2/review/finance/source_to_canonical_field_map.csv
+      sha256: 81390ad7107c85763c90c22063bcb88fccf616b065f444d1260855e2b359f477
+      bytes: 2393
+      columns:
+      - runtime_key
+      - legacy_source
+      - canonical_target
+      - transformation
+      - open_semantic_issue
+      row_count: 20
+      disposition: audit_evidence_only_not_runtime_input
+    - source: input_data/scenarios/reference_v2/review/finance/unused_data_report.csv
+      sha256: 158224ff7adc7ec29513e9fc0645662f53efd0ebc0ca031bdea2410ff63735ba
+      bytes: 1285
+      columns:
+      - source
+      - section
+      - range_or_fields
+      - classification
+      - confidence
+      - evidence
+      - recommended_action
+      row_count: 5
+      disposition: audit_evidence_only_not_runtime_input
+  grid_review:
+    source_root: input_data/scenarios/reference_v2/review/grid
+    files:
+    - source: input_data/scenarios/reference_v2/review/grid/grid_mapping_exceptions.csv
+      sha256: c9e3a91a1c9f9532b2c6b5b5440e6e19699b244fde6db6a7b5e3d1163ff20050
+      bytes: 248
+      columns:
+      - issue_code
+      - legacy_load_name
+      - legacy_pod_id
+      - legacy_bus_name
+      - legacy_user_type
+      - legacy_type
+      - legacy_location
+      - legacy_pv_kw
+      - exact_canonical_match
+      - suggested_target_type
+      - suggested_target_id
+      - suggested_profile_source
+      - match_method
+      - confidence
+      - status
+      - review_note
+      row_count: 0
+      disposition: audit_evidence_only_not_runtime_input
+    - source: input_data/scenarios/reference_v2/review/grid/grid_mapping_proposal.csv
+      sha256: 20ad7970ebd77fef96eb74c97fd9545dab5f3f32d3aac31fabde388289fda2b5
+      bytes: 8941
+      columns:
+      - legacy_load_name
+      - legacy_pod_id
+      - legacy_bus_name
+      - legacy_user_type
+      - legacy_type
+      - legacy_location
+      - legacy_pv_kw
+      - exact_canonical_match
+      - suggested_target_type
+      - suggested_target_id
+      - suggested_profile_source
+      - match_method
+      - confidence
+      - status
+      - review_note
+      row_count: 59
+      disposition: audit_evidence_only_not_runtime_input
+    - source: input_data/scenarios/reference_v2/review/grid/proposed_grid_loads_contract.csv
+      sha256: a4b571f120915dede6788e3d2cdf17dbacba4a007b31a8924a8852995dc7964d
+      bytes: 1001
+      columns:
+      - field
+      - type
+      - required
+      - description
+      - relationship
+      - constraint
+      row_count: 12
+      disposition: audit_evidence_only_not_runtime_input
+  report:
+    authoritative:
+      source: input_data/scenarios/reference_v2/migration_report.json
+      sha256: 26ac1a55d7e7f480d37881a99f9520be23708682874157e1a5f30a8128936d85
+      content:
+        canonical_schema_version: 2
+        central_yaml_mappings:
+          BTAU: technical.avoided_distribution_eur_per_mwh
+          Cpr_bt: technical.avoided_grid_low_voltage_eur_per_kwh
+          Cpr_mt: technical.avoided_grid_medium_voltage_eur_per_kwh
+          TRASe: technical.transmission_tariff_eur_per_mwh
+          battery_derating_factor: technical.battery_derating_fraction_per_cycle
+          delta_t: simulation.timestep_minutes
+          load_emulator_version: pipelines.load.mode
+          market_scenario: finance.market_scenario_id
+          perdite_BT: technical.low_voltage_loss_fraction
+          perdite_MT: technical.medium_voltage_loss_fraction
+          project_lifetime_yrs: simulation.duration_years
+          provincia_it:
+          - community.province
+          - community.location_id
+          pv_derating_factor: technical.pv_annual_derating_fraction
+          start_date: simulation.start_date
+          type_of_cacer: community.type
+        destination: C:\Users\Giacomini\OneDrive - RSE S.P.A\CACER Simulator\CACER_Simulator\input_data\scenarios\reference_v2
+        generated_package_valid: true
+        issues:
+        - code: semantic-building-archetype
+          location: users CACER.xlsx:Utenti row 2.building_archetype
+          message: Legacy building_archetype is a user-level selector; runtime HVAC code may map it to
+            different physical catalog entries.
+          resolution: The source value and HVAC mode were preserved as explicit IDs.
+          severity: warning
+        - code: semantic-building-archetype
+          location: users CACER.xlsx:Utenti row 10.building_archetype
+          message: Legacy building_archetype is a user-level selector; runtime HVAC code may map it to
+            different physical catalog entries.
+          resolution: The source value and HVAC mode were preserved as explicit IDs.
+          severity: warning
+        - code: skipped-zero-impedance-lines
+          location: grid:branch(line)
+          message: Skipped 2 zero-impedance line(s), matching legacy network construction behavior.
+          resolution: null
+          severity: info
+        - code: ambiguous-transformer-unit
+          location: grid:branch(trafo).trafo_1
+          message: Rated power is 630 in a column labelled MVA; this may be a legacy kVA value.
+          resolution: The numeric source value was preserved without unit conversion.
+          severity: warning
+        - code: independent-grid-loads
+          location: grid:load
+          message: Converted 59 unmatched legacy POD row(s) to first-class non-participating grid loads.
+          resolution: No participant relationships were inferred.
+          severity: info
+        - code: stakeholder-specific-discount-rates
+          location: finance:CAPEX.discount_rate_pa
+          message: Legacy finance defines discount rates by stakeholder while v2 currently has one scenario-wide
+            rate.
+          resolution: Selected the legacy CACER rate 0.0375; stakeholder rates remain available only in
+            the source workbook.
+          severity: warning
+        - code: source-tables-preserved
+          location: source_extracts
+          message: Preserved 10 legacy finance/grid tables as CSV.
+          resolution: These extracts retain source data that has no canonical v2 execution contract yet;
+            they are not loaded by CanonicalScenarioV2.
+          severity: info
+        omitted_legacy_settings:
+        - category_id
+        - filename_RID_input
+        - filename_appliances_load
+        - filename_carico_input
+        - filename_comuni_italiani
+        - filename_data
+        - filename_future_weather_data
+        - filename_giorni_tipo
+        - filename_input_FM_excel
+        - filename_input_PUN
+        - filename_input_PZO
+        - filename_mercato
+        - filename_report
+        - filename_template_report
+        - filename_usage_probability
+        - filename_user_load_arera
+        - filename_users_CACER_xls
+        - filename_weather_data
+        - filename_weather_data_selected_years
+        - foldername_template
+        - schema_version
+        participant_source_trace:
+        - participant_id: household_small_1
+          source_row: 2
+          source_sheet: Utenti
+          source_user_type: household_small_1
+        - participant_id: household_small_prosumer
+          source_row: 10
+          source_sheet: Utenti
+          source_user_type: household_small_prosumer
+        report_schema_version: 1
+        source_files:
+          central_configuration: C:\Users\GIACOM~1\AppData\Local\Temp\tmp5oydyehx\config.yml
+          finance: C:\Users\Giacomini\OneDrive - RSE S.P.A\CACER Simulator\CACER_Simulator\input_data\finance\inputs_FM.xlsx
+          grid: C:\Users\Giacomini\OneDrive - RSE S.P.A\CACER Simulator\CACER_Simulator\input_data\grid\example_network.xlsx
+          participants: C:\Users\GIACOM~1\AppData\Local\Temp\tmp5oydyehx\users.xlsx
+        source_input_root: C:\Users\Giacomini\OneDrive - RSE S.P.A\CACER Simulator\CACER_Simulator\input_data
+        status: complete
+        summary:
+          converted_counts:
+            finance_assignments: 1
+            generation_assets: 1
+            grid_buses: 56
+            grid_connections: 59
+            grid_external_sources: 1
+            grid_lines: 52
+            grid_loads: 59
+            grid_switches: 2
+            grid_transformers: 1
+            load_assignments: 2
+            memberships: 2
+            participants: 2
+            storage_assets: 0
+            thermal_assignments: 2
+          errors: 0
+          informational: 3
+          warnings: 4
+        supplemental_source_extracts:
+        - source_extracts/finance/scenario.csv
+        - source_extracts/finance/funding_scheme.csv
+        - source_extracts/finance/capex.csv
+        - source_extracts/finance/opex.csv
+        - source_extracts/finance/esco.csv
+        - source_extracts/finance/taxes.csv
+        - source_extracts/finance/surplus.csv
+        - source_extracts/finance/repartition.csv
+        - source_extracts/finance/inflation.csv
+        - source_extracts/grid/legacy_loads.csv
+    diagnostic:
+      source: input_data/scenarios/migrated_reference/migration_report.json
+      sha256: bd4b1b1868044d61fa2a03f629649cc519e74364dab40ef8f85270d60d1c8925
+      content:
+        canonical_schema_version: 2
+        central_yaml_mappings:
+          BTAU: technical.avoided_distribution_eur_per_mwh
+          Cpr_bt: technical.avoided_grid_low_voltage_eur_per_kwh
+          Cpr_mt: technical.avoided_grid_medium_voltage_eur_per_kwh
+          TRASe: technical.transmission_tariff_eur_per_mwh
+          battery_derating_factor: technical.battery_derating_fraction_per_cycle
+          delta_t: simulation.timestep_minutes
+          load_emulator_version: pipelines.load.mode
+          market_scenario: finance.market_scenario_id
+          perdite_BT: technical.low_voltage_loss_fraction
+          perdite_MT: technical.medium_voltage_loss_fraction
+          project_lifetime_yrs: simulation.duration_years
+          provincia_it:
+          - community.province
+          - community.location_id
+          pv_derating_factor: technical.pv_annual_derating_fraction
+          start_date: simulation.start_date
+          type_of_cacer: community.type
+        destination: C:\Users\Giacomini\OneDrive - RSE S.P.A\CACER Simulator\CACER_Simulator\input_data\scenarios\migrated_reference
+        generated_package_valid: true
+        issues:
+        - code: duplicate-display-label
+          location: users CACER.xlsx:Utenti.denomination
+          message: 'Duplicate participant display labels: [''commerciale''].'
+          resolution: Stable participant IDs are derived from user_type; duplicate labels were suffixed
+            with their source user_type.
+          severity: warning
+        - code: semantic-building-archetype
+          location: users CACER.xlsx:Utenti row 2.building_archetype
+          message: Legacy building_archetype is a user-level selector; runtime HVAC code may map it to
+            different physical catalog entries.
+          resolution: The source value and HVAC mode were preserved as explicit IDs.
+          severity: warning
+        - code: semantic-building-archetype
+          location: users CACER.xlsx:Utenti row 10.building_archetype
+          message: Legacy building_archetype is a user-level selector; runtime HVAC code may map it to
+            different physical catalog entries.
+          resolution: The source value and HVAC mode were preserved as explicit IDs.
+          severity: warning
+        - code: inferred-storage-power
+          location: users CACER.xlsx:Utenti row 12.battery
+          message: Legacy input defines battery energy but not charge/discharge power.
+          resolution: power_kw was provisionally set equal to capacity_kwh (10).
+          severity: warning
+        - code: inferred-storage-power
+          location: users CACER.xlsx:Utenti row 15.battery
+          message: Legacy input defines battery energy but not charge/discharge power.
+          resolution: power_kw was provisionally set equal to capacity_kwh (3).
+          severity: warning
+        - code: inferred-storage-power
+          location: users CACER.xlsx:Utenti row 17.battery
+          message: Legacy input defines battery energy but not charge/discharge power.
+          resolution: power_kw was provisionally set equal to capacity_kwh (12).
+          severity: warning
+        - code: missing-participant-id
+          location: users CACER.xlsx:Utenti row 29
+          message: Active legacy row has no user_type and cannot receive a stable ID.
+          resolution: The row and its dependent assignments were omitted.
+          severity: error
+        - code: skipped-zero-impedance-lines
+          location: grid:branch(line)
+          message: Skipped 2 zero-impedance line(s), matching legacy network construction behavior.
+          resolution: null
+          severity: info
+        - code: ambiguous-transformer-unit
+          location: grid:branch(trafo).trafo_1
+          message: Rated power is 630 in a column labelled MVA; this may be a legacy kVA value.
+          resolution: The numeric source value was preserved without unit conversion.
+          severity: warning
+        - code: independent-grid-loads
+          location: grid:load
+          message: Converted 59 unmatched legacy POD row(s) to first-class non-participating grid loads.
+          resolution: No participant relationships were inferred.
+          severity: info
+        - code: stakeholder-specific-discount-rates
+          location: finance:CAPEX.discount_rate_pa
+          message: Legacy finance defines discount rates by stakeholder while v2 currently has one scenario-wide
+            rate.
+          resolution: Selected the legacy CACER rate 0.0375; stakeholder rates remain available only in
+            the source workbook.
+          severity: warning
+        - code: source-tables-preserved
+          location: source_extracts
+          message: Preserved 10 legacy finance/grid tables as CSV.
+          resolution: These extracts retain source data that has no canonical v2 execution contract yet;
+            they are not loaded by CanonicalScenarioV2.
+          severity: info
+        omitted_legacy_settings:
+        - category_id
+        - filename_RID_input
+        - filename_appliances_load
+        - filename_carico_input
+        - filename_comuni_italiani
+        - filename_data
+        - filename_future_weather_data
+        - filename_giorni_tipo
+        - filename_input_FM_excel
+        - filename_input_PUN
+        - filename_input_PZO
+        - filename_mercato
+        - filename_report
+        - filename_template_report
+        - filename_usage_probability
+        - filename_user_load_arera
+        - filename_users_CACER_xls
+        - filename_weather_data
+        - filename_weather_data_selected_years
+        - foldername_template
+        - schema_version
+        participant_source_trace:
+        - participant_id: household_small_1
+          source_row: 2
+          source_sheet: Utenti
+          source_user_type: household_small_1
+        - participant_id: household_small_2
+          source_row: 3
+          source_sheet: Utenti
+          source_user_type: household_small_2
+        - participant_id: household_small_3
+          source_row: 4
+          source_sheet: Utenti
+          source_user_type: household_small_3
+        - participant_id: household_small_4
+          source_row: 5
+          source_sheet: Utenti
+          source_user_type: household_small_4
+        - participant_id: household_small_5
+          source_row: 6
+          source_sheet: Utenti
+          source_user_type: household_small_5
+        - participant_id: household_small_6
+          source_row: 7
+          source_sheet: Utenti
+          source_user_type: household_small_6
+        - participant_id: household_small_7
+          source_row: 8
+          source_sheet: Utenti
+          source_user_type: household_small_7
+        - participant_id: household_small_8
+          source_row: 9
+          source_sheet: Utenti
+          source_user_type: household_small_8
+        - participant_id: household_small_prosumer
+          source_row: 10
+          source_sheet: Utenti
+          source_user_type: household_small_prosumer
+        - participant_id: household_medium
+          source_row: 11
+          source_sheet: Utenti
+          source_user_type: household_medium
+        - participant_id: household_medium_prosumer
+          source_row: 12
+          source_sheet: Utenti
+          source_user_type: household_medium_prosumer
+        - participant_id: household_big
+          source_row: 13
+          source_sheet: Utenti
+          source_user_type: household_big
+        - participant_id: household_big_prosumer
+          source_row: 14
+          source_sheet: Utenti
+          source_user_type: household_big_prosumer
+        - participant_id: condominium_small
+          source_row: 15
+          source_sheet: Utenti
+          source_user_type: condominium_small
+        - participant_id: condominium_medium
+          source_row: 16
+          source_sheet: Utenti
+          source_user_type: condominium_medium
+        - participant_id: condominium_big
+          source_row: 17
+          source_sheet: Utenti
+          source_user_type: condominium_big
+        - participant_id: business_small
+          source_row: 18
+          source_sheet: Utenti
+          source_user_type: business_small
+        - participant_id: business_medium
+          source_row: 19
+          source_sheet: Utenti
+          source_user_type: business_medium
+        - participant_id: municipal_office
+          source_row: 21
+          source_sheet: Utenti
+          source_user_type: municipal_office
+        - participant_id: public_gym
+          source_row: 22
+          source_sheet: Utenti
+          source_user_type: public_gym
+        - participant_id: public_library
+          source_row: 23
+          source_sheet: Utenti
+          source_user_type: public_library
+        - participant_id: public_cinema
+          source_row: 24
+          source_sheet: Utenti
+          source_user_type: public_cinema
+        - participant_id: public_school
+          source_row: 25
+          source_sheet: Utenti
+          source_user_type: public_school
+        - participant_id: school_1000_students
+          source_row: 26
+          source_sheet: Utenti
+          source_user_type: school_1000_students
+        - participant_id: school_500_students
+          source_row: 27
+          source_sheet: Utenti
+          source_user_type: school_500_students
+        - participant_id: highschool
+          source_row: 28
+          source_sheet: Utenti
+          source_user_type: highschool
+        - participant_id: test_generic_tariff
+          source_row: 32
+          source_sheet: Utenti
+          source_user_type: test_generic_tariff
+        - participant_id: test_generic_tariff_pv
+          source_row: 33
+          source_sheet: Utenti
+          source_user_type: test_generic_tariff_PV
+        - participant_id: test_tariff_ciappartiene_cer
+          source_row: 34
+          source_sheet: Utenti
+          source_user_type: test_tariff_ciappartiene_CER
+        report_schema_version: 1
+        source_files:
+          central_configuration: C:\Users\Giacomini\OneDrive - RSE S.P.A\CACER Simulator\CACER_Simulator\input_data\config\config.yml
+          finance: C:\Users\Giacomini\OneDrive - RSE S.P.A\CACER Simulator\CACER_Simulator\input_data\finance\inputs_FM.xlsx
+          grid: C:\Users\Giacomini\OneDrive - RSE S.P.A\CACER Simulator\CACER_Simulator\input_data\grid\example_network.xlsx
+          participants: C:\Users\Giacomini\OneDrive - RSE S.P.A\CACER Simulator\CACER_Simulator\input_data\config\users
+            CACER.xlsx
+        source_input_root: C:\Users\Giacomini\OneDrive - RSE S.P.A\CACER Simulator\CACER_Simulator\input_data
+        status: incomplete
+        summary:
+          converted_counts:
+            finance_assignments: 13
+            generation_assets: 10
+            grid_buses: 56
+            grid_connections: 59
+            grid_external_sources: 1
+            grid_lines: 52
+            grid_loads: 59
+            grid_switches: 2
+            grid_transformers: 1
+            load_assignments: 29
+            memberships: 29
+            participants: 29
+            storage_assets: 3
+            thermal_assignments: 2
+          errors: 1
+          informational: 3
+          warnings: 8
+        supplemental_source_extracts:
+        - source_extracts/finance/scenario.csv
+        - source_extracts/finance/funding_scheme.csv
+        - source_extracts/finance/capex.csv
+        - source_extracts/finance/opex.csv
+        - source_extracts/finance/esco.csv
+        - source_extracts/finance/taxes.csv
+        - source_extracts/finance/surplus.csv
+        - source_extracts/finance/repartition.csv
+        - source_extracts/finance/inflation.csv
+        - source_extracts/grid/legacy_loads.csv
+validation_metadata:
+  schema_source_root: input_data/schemas/v2
+  schemas:
+  - source: input_data/schemas/v2/catalogs-v2.schema.json
+    sha256: 0ea0436cdcbb6a08dff2975e1e925eec23f56495017b46aed7a0ac6c39b5415f
+    bytes: 7925
+    schema_uri: null
+    schema_id: null
+    title: CatalogsV2
+  - source: input_data/schemas/v2/finance-assignments-v2.schema.json
+    sha256: afb06fb456f0a9ab90fd46373e6270dd12166e619aab326be7dcafabad6a1bca
+    bytes: 1632
+    schema_uri: null
+    schema_id: null
+    title: FinanceAssignmentV2
+  - source: input_data/schemas/v2/finance-assumptions-v2.schema.json
+    sha256: 9539cbabbfa78b44ff5f53aa3b26b2beee79f2fbb9a7981cff27cb76bf0236ed
+    bytes: 2213
+    schema_uri: null
+    schema_id: null
+    title: FinanceAssumptionsV2
+  - source: input_data/schemas/v2/generation-assets-v2.schema.json
+    sha256: cdba7a8b26a2c1920605ce7c1aa673d7d56511becd22f63e46eea7bdbe28f20a
+    bytes: 2896
+    schema_uri: null
+    schema_id: null
+    title: GenerationAssetV2
+  - source: input_data/schemas/v2/grid-buses-v2.schema.json
+    sha256: b4ae250743fa93ec005bf5f06978e90da255c2794a0842bf943b8897df5baa34
+    bytes: 1668
+    schema_uri: null
+    schema_id: null
+    title: GridBusV2
+  - source: input_data/schemas/v2/grid-connections-v2.schema.json
+    sha256: 27d0b367382e026bdc67b592dc61084ff718718be5f08aede19ad5f043d31b1a
+    bytes: 1982
+    schema_uri: null
+    schema_id: null
+    title: GridConnectionV2
+  - source: input_data/schemas/v2/grid-external-sources-v2.schema.json
+    sha256: 49c076692be6b2d76bfa449cf4bdcf783c1e351217c53e5cc16ebaa7a040e0e7
+    bytes: 1428
+    schema_uri: null
+    schema_id: null
+    title: GridExternalSourceV2
+  - source: input_data/schemas/v2/grid-lines-v2.schema.json
+    sha256: 9c1a5ee94571f05bd72528363d7f77fcccf0323aec2c6485d08d7f769783516b
+    bytes: 1619
+    schema_uri: null
+    schema_id: null
+    title: GridLineV2
+  - source: input_data/schemas/v2/grid-loads-v2.schema.json
+    sha256: 2b02099461afe9445d6f752687157fb8da602bdd95ae677f507b57c362a3273d
+    bytes: 1844
+    schema_uri: null
+    schema_id: null
+    title: GridLoadV2
+  - source: input_data/schemas/v2/grid-switches-v2.schema.json
+    sha256: 27d23b6185fd5923434d4a20fe45da88354c0c8434815a7dc396a7b1030deba6
+    bytes: 1159
+    schema_uri: null
+    schema_id: null
+    title: GridSwitchV2
+  - source: input_data/schemas/v2/grid-transformers-v2.schema.json
+    sha256: c4a41f03d704fb007a78ff17b8f430e5eab346ee280fef7ca6e9dfd256826569
+    bytes: 2183
+    schema_uri: null
+    schema_id: null
+    title: GridTransformerV2
+  - source: input_data/schemas/v2/load-assignments-v2.schema.json
+    sha256: 7aebddbaec572aa3bb717e418c3fc8ec6ddaf3862c9d0d2dc525a5a305cb9272
+    bytes: 2272
+    schema_uri: null
+    schema_id: null
+    title: LoadAssignmentV2
+  - source: input_data/schemas/v2/memberships-v2.schema.json
+    sha256: 5558c29d3bed3ef3a7b8478c58bcf9f0d214275cf15705c37dba3e4eb51430ed
+    bytes: 1354
+    schema_uri: null
+    schema_id: null
+    title: MembershipV2
+  - source: input_data/schemas/v2/participants-v2.schema.json
+    sha256: 03036c66a6878f71030013c447059e19bd3e42479d7717f3045d3e0c7250eee9
+    bytes: 2269
+    schema_uri: null
+    schema_id: null
+    title: ParticipantV2
+  - source: input_data/schemas/v2/scenario-v2.schema.json
+    sha256: 70543c28233cd1241dde43425b218cdb807ecb7b525bf3f014d6d08ce6fca8d6
+    bytes: 13646
+    schema_uri: null
+    schema_id: null
+    title: ScenarioManifestV2
+  - source: input_data/schemas/v2/storage-assets-v2.schema.json
+    sha256: f17c9a6bf1b615772044e021d089abc7befb05815d2821f690835eaf70c531bf
+    bytes: 2287
+    schema_uri: null
+    schema_id: null
+    title: StorageAssetV2
+  - source: input_data/schemas/v2/thermal-assignments-v2.schema.json
+    sha256: 148c76493781d3332d284fec7287e51e4fbf79048a551693a448f8c1b08d0a9c
+    bytes: 1890
+    schema_uri: null
+    schema_id: null
+    title: ThermalAssignmentV2

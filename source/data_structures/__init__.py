@@ -41,6 +41,7 @@ from source.data_structures.Finance import (
     RidResults,
 )
 from source.data_structures.RunContext import (
+    LoadPipelineOptions,
     PipelineOptions,
     RunContext,
     SimulationOptions,
@@ -75,6 +76,7 @@ __all__ = [
     "HeatingModeHeatPump",
     "HPUser",
     "LoadResults",
+    "LoadPipelineOptions",
     "PipelineOptions",
     "Plant",
     "PV",

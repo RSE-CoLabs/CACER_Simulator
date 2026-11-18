@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping
+from typing import TYPE_CHECKING, Any, Mapping
 
 from source.data_structures.Configuration import ConfigurationData
+
+if TYPE_CHECKING:
+    from source.config.contracts_v2 import CanonicalScenarioV2
 
 
 @dataclass(slots=True)
@@ -20,6 +23,7 @@ class ConfigResults:
     registries: Mapping[str, Any] = field(default_factory=dict)
     data_structures: Mapping[str, Any] = field(default_factory=dict)
     normalized: ConfigurationData | None = None
+    canonical_scenario: CanonicalScenarioV2 | None = None
     artifacts: tuple[Path, ...] = ()
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -28,7 +32,14 @@ class ConfigResults:
 # Architecture: Carry user load profiles, schedules, and load-stage artifacts.
 
 class LoadResults:
-    """Load tables in kWh per simulation interval, indexed by simulation time."""
+    """Load tables in kWh per interval with canonical calendar-indexed profiles.
+
+    Profile tables use a unique, monotonic ``DatetimeIndex`` matching the
+    simulation calendar and contain finite, non-negative numeric columns.
+    Metadata records the active scenario, profile-source provenance, random
+    seed, and resolution when available. Load-local provider request and result
+    contracts are defined in ``source.load.contracts``.
+    """
 
     profiles: Mapping[str, Any] = field(default_factory=dict)
     schedules: Mapping[str, Any] = field(default_factory=dict)

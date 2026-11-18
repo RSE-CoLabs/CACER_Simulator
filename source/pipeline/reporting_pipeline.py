@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 import json
+import base64
 import os
 from pathlib import Path
 import shutil
@@ -14,7 +15,7 @@ import yaml
 from docx import Document
 from docx.document import Document as DocumentType
 
-from source.config.utilities import resolve_path
+from source.config.utilities import resolve_input_path
 from source.data_structures import (
     ConfigResults,
     EnergyResults,
@@ -105,9 +106,14 @@ def run_reporting_pipeline(
     data = _reporting_data(config_results, upstream_results)
     tasks = selected_options.settings.get("tasks")
     if tasks is None:
+        effective_settings = dict(selected_options.settings)
+        effective_settings.setdefault(
+            "presentation_root",
+            config_results.configuration.get("_reporting_input_root"),
+        )
         presentation = _load_presentation_inputs(
             run_context,
-            selected_options.settings,
+            effective_settings,
         )
         tasks = default_reporting_tasks(data, presentation)
     if not isinstance(tasks, Sequence):
@@ -258,37 +264,74 @@ def build_word_report(
     return document
 
 
+def _dsm_load_comparison(
+    active: pd.DataFrame,
+    baseline: pd.DataFrame,
+) -> pd.DataFrame:
+    if not active.index.equals(baseline.index):
+        raise ValueError("Active DSM and baseline load indexes must match")
+    if not active.columns.equals(baseline.columns):
+        raise ValueError("Active DSM and baseline load columns must match")
+    comparison = pd.concat(
+        [
+            active.sum().rename("DSM active"),
+            baseline.sum().rename("Baseline"),
+        ],
+        axis=1,
+    )
+    comparison["DSM delta"] = (
+        comparison["DSM active"] - comparison["Baseline"]
+    )
+    return comparison
+
+
 def _load_presentation_inputs(
     run_context: RunContext,
     settings: Mapping[str, Any],
 ) -> dict[str, Any]:
     configured_root = settings.get("presentation_root")
-    root = (
-        run_context.input_root / "config" / "reporting"
-        if configured_root is None
-        else resolve_path(run_context.repository_root, configured_root)
-    )
+    if configured_root is None:
+        raise ValueError(
+            "Reporting execution requires an explicit package-local "
+            "presentation root"
+        )
+    root = resolve_input_path(run_context.input_root, configured_root)
     if not root.is_dir():
         raise FileNotFoundError(
             f"Reporting presentation root does not exist: {root}"
         )
 
-    def load_yaml(name: str) -> Mapping[str, Any]:
-        path = root / name
-        if not path.is_file():
-            raise FileNotFoundError(f"Reporting input does not exist: {path}")
-        with path.open(encoding="utf-8") as stream:
-            value = yaml.safe_load(stream)
-        if not isinstance(value, Mapping):
-            raise TypeError(f"Reporting input must be a mapping: {path}")
-        return value
-
-    template = root / "template" / "Report_template.docx"
-    if not template.is_file():
-        raise FileNotFoundError(f"Report template does not exist: {template}")
+    embedded_presets = root / "output_presets.yml"
+    if not embedded_presets.is_file():
+        raise FileNotFoundError(
+            f"Alternative A output presets do not exist: {embedded_presets}"
+        )
+    with embedded_presets.open(encoding="utf-8") as stream:
+        presets = yaml.safe_load(stream)
+    if not isinstance(presets, Mapping):
+        raise TypeError(f"Reporting input must be a mapping: {embedded_presets}")
+    embedded = presets.get("reporting")
+    if not isinstance(embedded, Mapping):
+        raise TypeError(
+            f"Reporting presets are missing from {embedded_presets}"
+        )
+    report = embedded.get("report")
+    layout = embedded.get("layout")
+    encoded_template = embedded.get("template_docx_base64")
+    if (
+        not isinstance(report, Mapping)
+        or not isinstance(layout, Mapping)
+        or not isinstance(encoded_template, str)
+    ):
+        raise TypeError(
+            f"Reporting presets are incomplete in {embedded_presets}"
+        )
+    template = run_context.reporting_output / ".inputs" / "Report_template.docx"
+    template.parent.mkdir(parents=True, exist_ok=True)
+    template.write_bytes(base64.b64decode(encoded_template))
     return {
-        "report": load_yaml("report.yml"),
-        "layout": load_yaml("layout_charts.yml"),
+        "report": report,
+        "layout": layout,
         "template": template,
         "destination": run_context.reporting_output,
     }
@@ -302,6 +345,17 @@ def default_reporting_tasks(
     load_profiles = data.load.profiles.get("load")
     if not isinstance(load_profiles, pd.DataFrame):
         raise TypeError("Default reporting requires load profile DataFrame")
+    baseline_load_profiles = data.load.profiles.get("baseline_load")
+    if baseline_load_profiles is not None and not isinstance(
+        baseline_load_profiles,
+        pd.DataFrame,
+    ):
+        raise TypeError("baseline_load must be a DataFrame when provided")
+    load_scenario_label = (
+        " (DSM active)"
+        if isinstance(baseline_load_profiles, pd.DataFrame)
+        else ""
+    )
     aggregate_energy = data.energy.flows.get("aggregate_hourly")
     user_energy = data.energy.flows.get("users")
     if not isinstance(aggregate_energy, pd.DataFrame):
@@ -365,28 +419,38 @@ def default_reporting_tasks(
     add(
         "assets/general/3_Comparison yearly consumption (year 1)",
         lambda _data: load_profile_figure(
-            load_profiles.cumsum(), title="Comparison yearly consumption"
+            load_profiles.cumsum(),
+            title=f"Comparison yearly consumption{load_scenario_label}",
         ),
     )
     add(
         "assets/general/7_Monthly energy consumption and seasonal effect per user types",
         lambda _data: load_profile_figure(
             load_profiles.resample("ME").sum(),
-            title="Monthly energy consumption and seasonal effect per user types",
+            title=(
+                "Monthly energy consumption and seasonal effect per user types"
+                f"{load_scenario_label}"
+            ),
         ),
     )
     add(
         "assets/general/8_CACER aggregated monthly energy consumption",
         lambda _data: load_profile_figure(
             load_profiles.sum(axis=1).resample("ME").sum().to_frame("CACER"),
-            title="CACER aggregated monthly energy consumption",
+            title=(
+                "CACER aggregated monthly energy consumption"
+                f"{load_scenario_label}"
+            ),
         ),
     )
     add(
         "assets/energy/Monthly energy consumption and seasonal effect per user types",
         lambda _data: load_profile_figure(
             load_profiles.resample("ME").sum(),
-            title="Monthly energy consumption and seasonal effect per user types",
+            title=(
+                "Monthly energy consumption and seasonal effect per user types"
+                f"{load_scenario_label}"
+            ),
         ),
         ("png",),
     )
@@ -657,6 +721,13 @@ def default_reporting_tasks(
         "CACER - Financial results": cash_flows["project"]["Results"],
         "Bills results": bills[consuming_user]["bau"],
     }
+    if isinstance(baseline_load_profiles, pd.DataFrame):
+        report_tables["DSM active versus baseline load"] = (
+            _dsm_load_comparison(
+                load_profiles,
+                baseline_load_profiles,
+            )
+        )
     template = Path(presentation["template"])
     destination = Path(presentation["destination"])
     report_images = tuple(
@@ -689,7 +760,7 @@ def _load_external_report(
     configured = options.settings.get("external_root")
     if configured is None:
         raise ValueError("external reporting mode requires external_root")
-    root = resolve_path(run_context.repository_root, configured)
+    root = resolve_input_path(run_context.input_root, configured)
     if not root.is_dir():
         raise FileNotFoundError(f"External reporting root does not exist: {root}")
     copy_artifacts = bool(options.settings.get("copy_artifacts", True))
@@ -702,8 +773,8 @@ def _load_external_report(
             if path.is_file() and path.name != ".gitkeep"
         ]
     else:
-        manifest_file = resolve_path(
-            run_context.repository_root,
+        manifest_file = resolve_input_path(
+            run_context.input_root,
             manifest_path,
         )
         manifest = json.loads(manifest_file.read_text(encoding="utf-8"))

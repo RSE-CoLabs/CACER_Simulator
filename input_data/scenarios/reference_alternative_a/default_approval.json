@@ -1,0 +1,6 @@
+{
+  "status": "approved",
+  "default_architecture": "alternative-a",
+  "config_path": "scenario.yml",
+  "config_sha256": "07dee1c44397176997775af30687c4e8aea74c41aacfbb5cd645d9c81c6a0b15"
+}

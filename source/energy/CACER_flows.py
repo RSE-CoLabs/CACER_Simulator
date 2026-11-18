@@ -8,7 +8,16 @@ import numpy as np
 import pandas as pd
 
 from source.energy.battery_management import BESS
+from source.energy.contracts import ProfileContract
 
+
+'''
+is it a good idea extract:
+simulate_consumer_flows()
+simulate_producer_flows()
+simulate_prosumer_flows()
+simulate_storage_user()
+'''
 
 ENERGY_COLUMNS = (
     "Eut",
@@ -120,8 +129,10 @@ def CACER_energy_flows(
     battery_enabled: bool = True,
 ) -> dict[str, pd.DataFrame]:
     """Calculate per-user-type flows without intermediate file exchange."""
-    loads = _with_datetime_index(load_profiles)
-    generation = _with_datetime_index(generation_profiles)
+    loads = ProfileContract("load profiles").normalize(load_profiles)
+    generation = ProfileContract("generation profiles").normalize(
+        generation_profiles
+    )
     generation = generation.reindex(loads.index).fillna(0.0)
     operation = _operation_by_datetime(loads.index, plant_type_operation)
     results: dict[str, pd.DataFrame] = {}

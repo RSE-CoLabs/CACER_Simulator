@@ -31,6 +31,86 @@ from simple_colors import blue, green, red
 from tqdm.auto import tqdm
 
 from source.config.utilities import location_italian_to_english
+from source.energy.contracts import ProfileContract
+
+'''
+def setsystemgiulia(pvinstalledcapacitykw, targetmodulepowerw, targetinverterloadingratio=1.2):
+
+"""Select a PV module and a compatible inverter."""
+
+# loading datasets sandiamodules = pvsystem.retrievesam("SandiaMod") cecinverters = pvsystem.retrievesam("cecinverter")
+
+# calculating nominal module power modules = sandiamodules.copy()
+
+for col in modules.columns: modules.loc["Pmpo", col] = modules.loc["Vmpo", col] * modules.loc["Impo", col]
+
+# selecting a module close to the target power modulename = abs(modules.loc["Pmpo"] - targetmodulepowerw).idxmin()
+
+module = modules[modulename] modulepowerw = modules.loc["Pmpo", modulename]
+
+# calculating number of modules required pvinstalledcapacityw = pvinstalledcapacitykw * 1000 nmodules = max(1, round(pvinstalledcapacityw / modulepowerw)) actualdccapacityw = nmodules * modulepowerw
+
+# calculating target inverter power targetinverterpowerw = actualdccapacityw / targetinverterloadingratio
+
+# calculating module electrical characteristics Tmax = 85 # max operating temperature [°C] Tmin = -40 # min operating temperature [°C] Tamb = 25 # ambient temperature [°C]
+
+Vmpp = module['Vmpo'] # max power point voltage [V] Voc = module['Voco'] # open circuit voltage [V] Isc = module['Isco'] # short circuit current [A]
+
+betavoltmp = module['Bvmpo'] / 100 # voltage temperature coefficient at max power point [%] betavoltoc = module['Bvoco'] / 100 # voltage temperature coefficient at open circuit [%] betacurrsc = module['Aisc'] / 100 # current temperature coefficient at short circuit [%]
+
+nummodperstring = round(nmodules**0.5) numstring = np.ceil(nmodules / nummodperstring)
+
+Vmaxstring = Vmpp * nummodperstring # max voltage per string [V] Vocstring = Voc * nummodperstring # open circuit voltage per string [V] IscPV = Isc * numstring # short circuit current for the PV arrays [A]
+
+VmodTmin = Vmaxstring * (1 - betavoltmp * (Tamb - Tmin)) VmodTmax = Vmaxstring * (1 - betavoltmp * (Tamb - Tmax)) VmaxTmin = Vocstring * (1 - betavoltoc * (Tamb - Tmin)) Idcmaxmod = IscPV * (1 - betacurrsc * (Tamb - Tmax)) Pdcmod = module['Pmpo']
+
+# searching for compatible inverter invertercandidates = []
+
+for invertername in cecinverters.columns:
+
+inverter = cecinverters[invertername]
+
+try:
+
+# check 1: module operating voltage above inverter MPPT minimum if VmodTmin <= 1.2 * inverter["Mpptlow"]: continue
+
+# check 2: module operating voltage below inverter MPPT maximum if VmodTmax >= 0.8 * inverter["Mppthigh"]: continue
+
+# check 3: open-circuit voltage below inverter maximum DC voltage if VmaxTmin >= inverter["Vdcmax"]: continue
+
+# check 4: module current below inverter DC current limit if Idcmaxmod >= inverter["Idcmax"]: continue
+
+# check 5: inverter power closest to target inverter power invertercandidates.append(( invertername, abs(inverter["Paco"] - targetinverterpowerw), ))
+
+except Exception: continue
+
+if not invertercandidates: raise ValueError("No compatible inverter found.")
+
+# selecting the inverter with the closest power to the target inverter power invertername = min(invertercandidates, key=lambda x: x[1])[0] inverter = cecinverters[invertername]
+
+minmodulesstring = np.ceil(inverter["Mpptlow"] / Vmpp) maxmodulesstring = np.floor(inverter["Vdcmax"] / Voc)
+
+nummodperstring = round((minmodulesstring + maxmodulesstring) / 2)
+
+nummodperstring = min(nummodperstring, nmodules)
+
+numstring = np.ceil(nmodules / nummodperstring)
+
+# removing night losses inverter["Pnt"] = 0
+
+print(f"Selected module: {modulename} ({modulepowerw:.1f} W)") print(f"Number of modules: {nmodules}") print(f"Number of modules per string: {nummodperstring}") print(f"Number of strings: {numstring}") print(f"Selected inverter: {invertername} ({inverter['Paco']:.1f} W AC)") print(f"Target inverter power: {targetinverterpowerw:.1f} W AC") print(f"Actual DC/AC ratio: {actualdccapacityw / inverter['Paco']:.2f}")
+
+return module, inverter, nmodules
+
+This function replaces the many that are kind of confusing and scattered throughout the code. It aims to select the appropriate PV module and inverter combination based on the given parameters and constraints.
+then weather_data also updated function
+then single simulate_gens_productivity function
+the idea is that:
+- current functions are disconnected between each other, with parameters taken as input but then using hardcoded values
+- we want more stramlined and clear calculation pipeline
+- I want to check which functions are replaced with this set_system_giulia function and what should be replaced with the weather data and simulate gens productivity new functions to be developed
+
+'''
 
 
 Coordinates = tuple[float, float, str, float, str]
@@ -1168,17 +1248,11 @@ def validate_external_pv_profiles(
     calendar_frame: pd.DataFrame,
 ) -> pd.DataFrame:
     """Validate and normalize externally supplied PV profiles."""
-    result = profiles.copy()
-    if "datetime" in result:
-        result = result.set_index("datetime")
-    result.index = pd.to_datetime(result.index)
     expected = pd.DatetimeIndex(pd.to_datetime(calendar_frame["datetime"]))
-    if not result.index.equals(expected):
-        raise ValueError("External PV profile index must match the simulation calendar")
-    if (result.select_dtypes(include=[np.number]) < 0).any().any():
-        raise ValueError("PV generation profiles cannot contain negative values")
-    result.index.name = "datetime"
-    return result
+    return ProfileContract(
+        "external PV profiles",
+        non_negative=True,
+    ).normalize(profiles, expected_index=expected)
 
 
 def _weather_data_for_year(

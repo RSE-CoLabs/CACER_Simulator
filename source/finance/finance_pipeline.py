@@ -2,15 +2,16 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from io import BytesIO
+import json
 from pathlib import Path
 import shutil
 from typing import Any
 
 import pandas as pd
-from openpyxl import load_workbook
-import yaml
+from openpyxl import Workbook, load_workbook
 
-from source.config.utilities import resolve_path
+from source.config.utilities import resolve_input_path
 from source.data_structures import (
     BillingResults,
     CashFlowResults,
@@ -139,7 +140,13 @@ def _run_native_finance(
     *,
     version: str | None,
 ) -> FinanceResults:
-    inputs = _load_native_inputs(run_context, settings)
+    effective_settings = dict(settings)
+    effective_settings.setdefault(
+        "input_root",
+        config.configuration.get("_finance_input_root")
+        or config.metadata.get("finance_input_root"),
+    )
+    inputs = _load_native_inputs(run_context, effective_settings)
     user_flows = energy.flows.get("users")
     if not isinstance(user_flows, Mapping):
         raise TypeError("EnergyResults.flows['users'] must be a mapping")
@@ -278,88 +285,170 @@ def _load_native_inputs(
     settings: Mapping[str, Any],
 ) -> dict[str, Any]:
     configured_root = settings.get("input_root")
-    root = (
-        run_context.input_root / "finance"
-        if configured_root is None
-        else resolve_path(run_context.repository_root, configured_root)
-    )
+    if configured_root is None:
+        raise ValueError(
+            "Finance execution requires an explicit package-local input root"
+        )
+    root = resolve_input_path(run_context.input_root, configured_root)
     if not root.is_dir():
         raise FileNotFoundError(f"Finance input root does not exist: {root}")
 
-    workbook = root / "inputs_FM.xlsx"
-    with (root / "mercato.yml").open(encoding="utf-8") as stream:
-        market = yaml.safe_load(stream)
-    with (root / "RID_input.yml").open(encoding="utf-8") as stream:
-        rid = yaml.safe_load(stream)
-    with (root / "CER_fees.yml").open(encoding="utf-8") as stream:
-        cacer_fees = yaml.safe_load(stream)
+    economic_catalog = root / "economic_catalog.xlsx"
+    if not economic_catalog.is_file():
+        raise FileNotFoundError(
+            f"Alternative A economic catalog does not exist: {economic_catalog}"
+        )
+    return _load_catalog_finance_inputs(economic_catalog)
 
-    funding = pd.read_excel(
-        workbook, sheet_name="Funding scheme", index_col=0
-    )
+
+def _load_catalog_finance_inputs(path: Path) -> dict[str, Any]:
+    """Load native finance inputs from an Alternative A economic catalog."""
+    market = _load_fee_category(path, "market_tariffs")
+    rid = _load_fee_category(path, "rid_parameters")
+    cacer_fees = _load_fee_category(path, "cer_fees")
+    pun, pzo = _load_price_series(path)
+    source_workbook = _source_workbook_bytes(path)
+
+    def read_source(**kwargs: Any) -> pd.DataFrame:
+        return pd.read_excel(BytesIO(source_workbook), **kwargs)
+
+    funding = read_source(sheet_name="Funding scheme", index_col=0)
     scenario = pd.read_excel(
-        workbook, sheet_name="Scenario", index_col=0
+        BytesIO(source_workbook),
+        sheet_name="Scenario",
+        index_col=0,
     )["Value"].to_dict()
-    repartition = pd.read_excel(
-        workbook, sheet_name="Repartition", index_col=0
-    )
-    surplus = pd.read_excel(workbook, sheet_name="Surplus", index_col=0)
-    capex = pd.read_excel(
-        workbook, sheet_name="CAPEX", usecols="A:G", nrows=6, index_col=0
+    repartition = read_source(sheet_name="Repartition", index_col=0)
+    surplus = read_source(sheet_name="Surplus", index_col=0)
+    capex = read_source(
+        sheet_name="CAPEX",
+        usecols="A:G",
+        nrows=6,
+        index_col=0,
     ).drop(columns="Unit")
-    scale_factors = pd.read_excel(
-        workbook, sheet_name="CAPEX", usecols="A:G", skiprows=8, nrows=9
+    scale_factors = read_source(
+        sheet_name="CAPEX",
+        usecols="A:G",
+        skiprows=8,
+        nrows=9,
     )
-    structure = pd.read_excel(
-        workbook, sheet_name="CAPEX", usecols="J:Q", nrows=3, index_col=0
+    structure = read_source(
+        sheet_name="CAPEX",
+        usecols="J:Q",
+        nrows=3,
+        index_col=0,
     ).drop(columns="Unit.1")
-    opex = pd.read_excel(workbook, sheet_name="OPEX")
-    workbook_values = load_workbook(workbook, read_only=True, data_only=True)
+    opex = read_source(sheet_name="OPEX")
+    workbook_values = load_workbook(
+        BytesIO(source_workbook),
+        read_only=True,
+        data_only=True,
+    )
     active_cacer_kickoff = _value_right_of_label(
-        workbook_values["CAPEX"], "active_cacer_kickoff"
+        workbook_values["CAPEX"],
+        "active_cacer_kickoff",
     )
     entry_fee = _value_right_of_label(
-        workbook_values["CAPEX"], "entry_fee"
+        workbook_values["CAPEX"],
+        "entry_fee",
     )
     subscription_fee = _value_right_of_label(
-        workbook_values["OPEX"], "subscription_fee"
+        workbook_values["OPEX"],
+        "subscription_fee",
     )
     ground_opex_factor = _value_right_of_label(
-        workbook_values["OPEX"], "Scale factor for ground-mounted PV"
+        workbook_values["OPEX"],
+        "Scale factor for ground-mounted PV",
     )
     workbook_values.close()
     return {
         "market": market,
         "rid": rid,
         "cacer_fees": cacer_fees,
-        "pun": pd.read_csv(root / "PUN_input_data.csv", index_col="month_number"),
-        "pzo": pd.read_csv(root / "hourly_PZO_input.csv"),
+        "pun": pun,
+        "pzo": pzo,
         "funding": funding,
         "scenario": scenario,
         "repartition": repartition,
         "surplus": surplus,
         "capex": capex,
         "scale_factors": scale_factors,
-        "inflation": pd.read_excel(
-            workbook, sheet_name="Inflation", index_col=0
+        "inflation": read_source(
+            sheet_name="Inflation",
+            index_col=0,
         )["inflation_rate_pa"],
-        "discount_rates": structure.loc["discount_rate_pa"].astype(
-            float
-        ).to_dict(),
-        "opex_plant": opex.set_index("opex_plant_table")[
-            "Value"
-        ].dropna(),
-        "opex_cacer": opex.set_index("opex_CACER_table")[
-            "Value.1"
-        ].dropna(),
-        "taxes": pd.read_excel(
-            workbook, sheet_name="Taxes", index_col="Item"
+        "discount_rates": structure.loc["discount_rate_pa"].astype(float).to_dict(),
+        "opex_plant": opex.set_index("opex_plant_table")["Value"].dropna(),
+        "opex_cacer": opex.set_index("opex_CACER_table")["Value.1"].dropna(),
+        "taxes": read_source(
+            sheet_name="Taxes",
+            index_col="Item",
         ),
         "active_cacer_kickoff": active_cacer_kickoff,
         "entry_fee": entry_fee,
         "subscription_fee": subscription_fee,
         "ground_opex_factor": ground_opex_factor,
     }
+
+
+def _load_fee_category(path: Path, category: str) -> dict[str, Any]:
+    rows = pd.read_excel(path, sheet_name="fees")
+    selected = rows.loc[rows["category"].eq(category)]
+    if selected.empty:
+        raise ValueError(f"Missing finance fee category {category!r} in {path}")
+    result: dict[str, Any] = {}
+    for row in selected.itertuples(index=False):
+        target = result
+        parts = str(row.parameter).split(".")
+        for part in parts[:-1]:
+            target = target.setdefault(part, {})
+        value = row.value
+        if isinstance(value, str) and value.startswith(("[", "{")):
+            value = json.loads(value)
+        target[parts[-1]] = value
+    return result
+
+
+def _load_price_series(path: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
+    rows = pd.read_excel(path, sheet_name="price_series")
+    pun_rows = rows.loc[rows["series_id"].eq("pun")]
+    if pun_rows.empty:
+        raise ValueError(f"Missing PUN price series in {path}")
+    pun = pd.DataFrame(
+        {
+            "month_number": pun_rows["timestamp"].astype(str).str[:2].astype(int),
+            "month": pun_rows["timestamp"].astype(str),
+            "eur/MWh": pun_rows["value"].astype(float),
+        }
+    ).set_index("month_number")
+
+    pzo_rows = rows.loc[rows["series_id"].astype(str).str.startswith("pzo:")].copy()
+    if pzo_rows.empty:
+        raise ValueError(f"Missing PZO price series in {path}")
+    pzo_rows["zone"] = pzo_rows["series_id"].str.removeprefix("pzo:")
+    zone_order = pzo_rows["zone"].drop_duplicates().tolist()
+    timestamp_order = pzo_rows["timestamp"].drop_duplicates().tolist()
+    pzo = pzo_rows.pivot(index="timestamp", columns="zone", values="value")
+    pzo = pzo.reindex(index=timestamp_order, columns=zone_order)
+    pzo = pzo.reset_index().rename(columns={"timestamp": "Date"})
+    pzo.columns.name = None
+    return pun, pzo
+
+
+def _source_workbook_bytes(path: Path) -> bytes:
+    cells = pd.read_excel(path, sheet_name="source_cells")
+    if cells.empty:
+        raise ValueError(f"Missing embedded finance source cells in {path}")
+    workbook = Workbook()
+    workbook.remove(workbook.active)
+    for sheet_name, rows in cells.groupby("source_sheet", sort=False):
+        sheet = workbook.create_sheet(str(sheet_name))
+        for row in rows.itertuples(index=False):
+            value = None if pd.isna(row.value) else row.value
+            sheet[f"{row.source_column}{int(row.source_row)}"] = value
+    stream = BytesIO()
+    workbook.save(stream)
+    return stream.getvalue()
 
 
 def _value_right_of_label(sheet: Any, label: str) -> float:
@@ -472,7 +561,7 @@ def load_external_finance_results(
     configured_root = settings.get("external_root")
     if configured_root is None:
         raise ValueError("external mode requires external_root")
-    root = resolve_path(run_context.repository_root, configured_root)
+    root = resolve_input_path(run_context.input_root, configured_root)
     if not root.is_dir():
         raise FileNotFoundError(f"External finance root does not exist: {root}")
 

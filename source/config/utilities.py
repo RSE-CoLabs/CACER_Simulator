@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
+import json
 import shutil
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any, Callable, Mapping, TypeVar
+from typing import Any, Callable, Literal, Mapping, TypeVar
 
 import holidays
 import pandas as pd
@@ -16,6 +18,16 @@ from ruamel.yaml import YAML
 
 
 T = TypeVar("T")
+InputArchitecture = Literal["alternative-a"]
+INPUT_ARCHITECTURES: tuple[InputArchitecture, ...] = (
+    "alternative-a",
+)
+INPUT_ARCHITECTURE_PATHS: Mapping[InputArchitecture, Path] = {
+    "alternative-a": Path(
+        "scenarios/reference_alternative_a/scenario.yml"
+    ),
+}
+ALTERNATIVE_A_DEFAULT_APPROVAL = "default_approval.json"
 
 
 # Architecture: Resolve repository-relative and absolute paths at the configuration boundary.
@@ -23,6 +35,85 @@ T = TypeVar("T")
 def resolve_path(root: Path, value: str | Path) -> Path:
     path = Path(str(value).replace("\\", "/"))
     return path if path.is_absolute() else root / path
+
+
+# Architecture: Resolve simulator inputs from the configured input root.
+
+def resolve_input_path(input_root: Path, value: str | Path) -> Path:
+    path = Path(str(value).replace("\\", "/"))
+    if path.is_absolute():
+        return path
+    parts = path.parts
+    if parts and parts[0].lower() == "input_data":
+        path = Path(*parts[1:])
+    return input_root / path
+
+
+def default_config_path(input_root: Path) -> Path:
+    alternative = (
+        input_root
+        / INPUT_ARCHITECTURE_PATHS["alternative-a"]
+    )
+    approval_path = alternative.parent / ALTERNATIVE_A_DEFAULT_APPROVAL
+    if approval_path.is_file():
+        approval = _load_default_approval(approval_path)
+        expected_hash = approval.get("config_sha256")
+        actual_hash = hashlib.sha256(alternative.read_bytes()).hexdigest()
+        if expected_hash != actual_hash:
+            raise ValueError(
+                "Alternative A default approval does not match scenario.yml"
+            )
+        return alternative
+    raise FileNotFoundError(
+        f"Alternative A default approval does not exist: {approval_path}"
+    )
+
+
+def _load_default_approval(path: Path) -> dict[str, Any]:
+    try:
+        approval = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError(
+            f"Invalid Alternative A default approval: {path}"
+        ) from error
+    if not isinstance(approval, dict):
+        raise ValueError(
+            f"Invalid Alternative A default approval: {path}"
+        )
+    if (
+        approval.get("status") != "approved"
+        or approval.get("default_architecture") != "alternative-a"
+        or approval.get("config_path") != "scenario.yml"
+    ):
+        raise ValueError(
+            f"Alternative A default is not approved by {path}"
+        )
+    return approval
+
+
+def selected_config_path(
+    input_root: Path,
+    settings: Mapping[str, Any],
+) -> Path:
+    configured = settings.get("config_path")
+    architecture = settings.get("input_architecture")
+    if configured is not None and architecture is not None:
+        raise ValueError(
+            "Configure either config_path or input_architecture, not both"
+        )
+    if configured is not None:
+        return resolve_input_path(input_root, configured)
+    if architecture is None:
+        return default_config_path(input_root)
+    if (
+        not isinstance(architecture, str)
+        or architecture not in INPUT_ARCHITECTURE_PATHS
+    ):
+        raise ValueError(
+            f"Unsupported input_architecture {architecture!r}; expected one "
+            f"of {list(INPUT_ARCHITECTURES)}"
+        )
+    return input_root / INPUT_ARCHITECTURE_PATHS[architecture]
 
 
 # Architecture: Load a YAML mapping used as structured configuration input.

@@ -110,6 +110,32 @@ def initialize_users(
     base: int = 36,
 ) -> UserInitialization:
     users_frame = user_rows[user_rows["flag"] == True].copy()  # noqa: E712
+    users_frame["consuming"] = users_frame["load_profile_id"].notna()
+    generation_capacity = users_frame[["pv", "wind", "battery"]].apply(
+        pd.to_numeric,
+        errors="coerce",
+    )
+    users_frame["producing"] = generation_capacity.fillna(0).gt(0).any(axis=1)
+    users_frame["type"] = np.select(
+        [
+            users_frame["consuming"] & users_frame["producing"],
+            users_frame["consuming"],
+            users_frame["producing"],
+        ],
+        ["prosumer", "consumer", "producer"],
+        default=None,
+    )
+    users_frame["error"] = (
+        ~(users_frame["consuming"] | users_frame["producing"])
+    ).astype(int)
+    users_frame["heat_load"] = (
+        users_frame["building_archetype"].notna()
+        & users_frame["hvac_type"].notna()
+    )
+    users_frame["denomination"] = users_frame["denomination"].mask(
+        users_frame["denomination"].isna(),
+        users_frame["user_type"],
+    )
     for column in users_frame.select_dtypes(include=["object"]).columns:
         users_frame[column] = users_frame[column].where(
             users_frame[column].notna(),
@@ -127,14 +153,20 @@ def initialize_users(
         "dummy_user",
         "condominium",
     ):
-        users_frame[column] = users_frame[column].fillna(False).astype(bool)
+        users_frame[column] = (
+            users_frame[column].astype("boolean").fillna(False).astype(bool)
+        )
     users_frame["grant_pnrr"] = users_frame["grant_pnrr"].fillna(0)
     _validate_user_rows(users_frame)
 
     users_frame.set_index("user_type", inplace=True)
     users_frame.drop(columns=["number_type_id"], inplace=True)
     for column in ("num", "pv", "battery", "wind"):
-        users_frame[column] = users_frame[column].fillna(0).astype(int)
+        users_frame[column] = (
+            pd.to_numeric(users_frame[column], errors="raise")
+            .fillna(0)
+            .astype(int)
+        )
     users_frame["dummy_user"] = users_frame["dummy_user"].fillna(False).astype(bool)
 
     users: dict[str, dict[str, Any]] = {}
@@ -479,7 +511,8 @@ def _intervals_per_day(delta_t: str) -> int:
 def _validate_user_rows(users: pd.DataFrame) -> None:
     if users["user_type"].duplicated().any():
         raise ValueError("Active user_type identifiers must be unique")
-    if users["denomination"].duplicated().any():
+    denominations = users["denomination"].dropna()
+    if denominations.duplicated().any():
         raise ValueError("Active user type denominations must be unique")
     too_long = users.loc[users["user_type"].astype(str).str.len() > 31, "user_type"]
     if not too_long.empty:
