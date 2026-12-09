@@ -2596,9 +2596,9 @@ def DCF_analysis(user):
         for plant in plants:
             if plant not in user_sheet_names:
                 raise ValueError(
-                    f"Foglio finanziario utente-impianto non generato: utente={user}, "
-                    f"impianto={plant}, workbook={filename_user}. "
-                    "Verificare investimento, proprietà e titolarità POD."
+                    f"Missing user-plant financial worksheet: user={user}, "
+                    f"plant={plant}, workbook={filename_user}. "
+                    "Check investment, ownership and POD ownership."
                 )
             df_plant = pd.read_excel(config["foldername_finance_users"]+user+".xlsx", sheet_name=plant, index_col=0, header=0).T
             df["revenues_total_taxable"] -= df_plant["revenues_electricity_savings"]
