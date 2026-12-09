@@ -102,6 +102,8 @@ def run_user_type_bill(user_type):
         if scheme == "schema_1":
             user_load["energy_price"] = me_quota_energia_dict["F1"] # €/kWh, senza variazione annuale
         else:
+            me_quota_energia_dict["F2"] = me_quota_energia_dict["F1"]
+            me_quota_energia_dict["F3"] = me_quota_energia_dict["F2"]
             user_load["fascia"] = get_calendar().set_index("datetime")["fascia"]
             assert not  user_load["fascia"].isna().any(), "ERROR: There are NaN values in the fascia columnns"
             user_load["fascia"] = user_load["fascia"].replace({1: "F1", 2: "F2", 3: "F3"})
@@ -134,7 +136,7 @@ def run_user_type_bill(user_type):
         user_load["load_active_corrected"] = user_load["load_active"]* (1+losses_load) # Eprel * (1+losses_load) 
 
         # ELECTRICITY BILLS COMPONENTS
-        ## 1) Materia Energia (me) - Energia (PE), dispacciamento (PD), perequazione (PPE), commercializzazione (PCV) e componente di dispacciamento (DispBT)
+        ## 1) Materia Energia (me) - Energia (PE), dispacciamento (PD), perequazione (PPE), commercializzazione (PCV) e componente di dispacciamento (DisEBT)
         user_load["yearly_variation_me"] = [yearly_variation_me[year_index] for year_index in user_load["year_index"]]
         user_load["energy_price_corrected"] = user_load["yearly_variation_me"] * user_load["energy_price"] # €/kWh, updated with yearly variation
         
@@ -361,8 +363,7 @@ def power_range_to_contractual_power(user_type):
     elif power_range == "4.5<P<=6":
         contractual_power = 6
     else:
-        # load_profiles = pd.read_csv(config["filename_carichi"], index_col="datetime")
-        load_profiles = pd.read_csv(config["filename_carichi_with_hvac"], index_col="datetime")
+        load_profiles = pd.read_csv(config["filename_carichi"], index_col="datetime")
         factor = 1
         if config["delta_t"] == "15Min": factor = 4  # if 15min, multiply by 4, as those are kWh/15min. 
         contractual_power = load_profiles[user_type].max() * factor * 1.3 # assumption: contractual power is 1.3 times the max power withdrawn
@@ -436,10 +437,10 @@ def incentives():
         plant_power_capacity = max(registry_plants[plant]["pv"], registry_plants[plant]["wind"])
 
         # obtaining the factors for the incentive's tariff calculation, as per Decree
-        if plant_power_capacity > 600: 
+        if plant_power_capacity >= 600: 
             TP_base = 60
             cap_parte_variabile = 100
-        elif plant_power_capacity > 200: 
+        elif plant_power_capacity >= 200: 
             TP_base = 70
             cap_parte_variabile = 110
         else : 
@@ -459,17 +460,16 @@ def incentives():
             print(f"F_pnrr = {F_pnrr}")
         
         F_pnrr = 0 if np.isnan(F_pnrr) else F_pnrr
-        # calculating the incentive tariff and incentives for given plant in €/kWh
-        # we divide by 1000 to pass from €/MWh to €/kWh
-        df_merged["tariffa_premio"] = (np.minimum(cap_parte_variabile / 1000, TP_base / 1000 + np.maximum(0, 180 - df_merged["PZO"])) + FC_zonale / 1000) * (1 - F_pnrr) # €/kWh
+        # calculating the incentive tariff and incentives for given plant
+        df_merged["tariffa_premio"] = (np.minimum(cap_parte_variabile, TP_base + np.maximum(0, 180 - df_merged["PZO"])) + FC_zonale) * (1 - F_pnrr)
 
         # TO BE FIXED: put in a better position, no need to arrive up to here
         if recap["type_of_cacer"] == "NO_CACER":
             df_merged["tariffa_premio"] = 0 # overwriting 
             print("No CACER --> no incentives")
 
-        print("Average TIP: €/kWh ", df_merged["tariffa_premio"].mean())
-        # df_merged["tariffa_premio"] = df_merged["tariffa_premio"] / 1000 # from €/MWh to €/kWh
+        print("Average TIP: €/MWh ", df_merged["tariffa_premio"].mean())
+        df_merged["tariffa_premio"] = df_merged["tariffa_premio"] / 1000 # from €/MWh to €/kWh
 
         # erasing the TIP tariff after year 20 ###################################################
         months_matrix = get_monthly_calendar().set_index("month")["month_number"] 
@@ -2567,14 +2567,29 @@ def DCF_analysis(user):
 
     ######## EBITDA ########################
     df["revenues_total_taxable"] = df["revenues_total"]
+
+    df_cacer = pd.read_excel(filename_user, sheet_name= "CACER", index_col=0, header=0).T
+    
+    if user == "CACER":
+        df_cacer["revenues_incentives"] = df_cacer["revenues_incentives_from_GSE"] - df_cacer["opex_incentives_repartition"]
+        df_cacer["revenues_valorization"] = df_cacer["revenues_valorization_from_GSE"] - df_cacer["opex_valorization_repartition"]
+    df["revenues_incentives"] = df_cacer["revenues_incentives"]
+    df["revenues_valorization"] = df_cacer["revenues_valorization"]
+    df["revenues_rid"] = 0 # initialization
+    
+    # 1) Removing the energy savings from the total revenues to get the taxable revenues
+    # 1a) for private prosumers
     if flag_user_not_CACER and registry_users[user]["type"] == "prosumer":
         # if the user is a prosumer, it means the revenues include the electricity bill savings, which are indirect and non taxable
         plants = [plant for plant in registry_plants if registry_plants[plant]["titolare_POD"] == user] # for how the user_id assignation is structured, currently this should be a list of one value only
-        
+
         for plant in plants:
             df_plant = pd.read_excel(config["foldername_finance_users"]+user+".xlsx", sheet_name=plant, index_col=0, header=0).T
             df["revenues_total_taxable"] -= df_plant["revenues_electricity_savings"]
-    
+            # furthermore, we collect the rid revenues for the plant as well
+            df["revenues_rid"] += df_plant["revenues_rid"]
+
+    # 1b) for private dwellings (condominium) owners
     # if it's AUC, then there are energy savings related to condominium electricity bill, which are indirect and non taxable
     if recap["type_of_cacer"] == "AUC" and flag_user_not_CACER:
         # for simulation purposes, in case of user==cacer, if it's an AUC, the plant is owned by the users based on the ownership matrix, not by the cacer itself. 
@@ -2584,27 +2599,109 @@ def DCF_analysis(user):
             df_plant = pd.read_excel(config["foldername_finance_users"]+user+".xlsx", sheet_name=plant, index_col=0, header=0).T
             df["revenues_total_taxable"] -= df_plant["revenues_condominium_electricity_savings"]
 
-    df["EBITDA"] = df["revenues_total_taxable"] + df["opex_total"] # sign is already positive or negative according to direction of cashflow
-    df["EBIT"] = df["EBITDA"] + df["da_total"]
-    df["PBT"] = df["EBIT"] + df["debt_interest"]
+    if flag_user_not_CACER and registry_users[user]["type"] == "producer":
+        # if the user is a producer, it means the revenues include rid
+        plants = [plant for plant in registry_plants if registry_plants[plant]["titolare_POD"] == user] # for how the user_id assignation is structured, currently this should be a list of one value only
+        
+        for plant in plants:
+            df_plant = pd.read_excel(config["foldername_finance_users"]+user+".xlsx", sheet_name=plant, index_col=0, header=0).T
+            df["revenues_rid"] += df_plant["revenues_rid"]
 
-    ######## TAXES ########################
+    # 2) removing the incentive and valorization from the households (persone fisiche) and public administration from the taxable revenues. 
+    # also removing for the CACER
+    # enforcing the "Risoluzione 37e del 22 luglio 2024" Agenzia delle Entrate
+    if flag_user_not_CACER and user_category in ["domestico", "CACER"]:
+        df["revenues_total_taxable"] -= df["revenues_incentives"]
+        df["revenues_total_taxable"] -= df["revenues_valorization"]
 
-    taxes = pd.read_excel(config["filename_input_FM_excel"], sheet_name= "Taxes", index_col="Item", header=0)
+
+# ------------------------------------------------------------------------------------------------------------------------------------------------
+    # import taxes from the excel file, and calculate the tax rates for the given user category
+    # IRPEF is the only tax that applies to domestic and commercial users, while ires and irap apply to industrial users.
+    # Public users pay no taxes.
+    # taxes = pd.read_excel(config["filename_input_FM_excel"], sheet_name= "Taxes", index_col="Item", header=0)
+    app = xw.App(visible = False)
+    wb = xw.Book(config["filename_input_FM_excel"])
+
+    taxes = wb.sheets["Taxes"]["A1"].options(pd.Series, header=1, index=0, expand='table').value.set_index("Item")
+    irpef = taxes.loc["irpef","Value"] * taxes.loc["irpef",user_category] 
     ires = taxes.loc["ires","Value"] * taxes.loc["ires",user_category] 
     irap = taxes.loc["irap","Value"] * taxes.loc["irap",user_category]
 
-    df["taxes_ires"] = - df["PBT"] * ires * (df["PBT"] > 0)
-    df["taxes_irap"] = - df["PBT"] * irap * (df["PBT"] > 0)
-    df["taxes_total"] = df["taxes_ires"] + df["taxes_irap"]
+    df["EBITDA"] = df["revenues_total_taxable"] + df["opex_total"] # sign is already positive or negative according to direction of cashflow
 
-    df["Net Earnings"] = df["PBT"] + df["taxes_total"]
+#   intializing taxes columns to 0, to avoid NaN values in case of user category not applicable
+    df["taxes_ires"] = 0.0
+    df["taxes_irap"] = 0.0
+    df["taxes_irpef"] = 0.0
 
-    df["Net Final Earnings"] = df["Net Earnings"] + (df["revenues_total"] - df["revenues_total_taxable"]) # adding back the electricity bill savings
+    if user_category == "domestico":
+        df["EBT"] = df["EBITDA"] # domestic user cannot deduct amortization or debt interest
+        df["taxes_irpef"] = - df["EBT"] * irpef * (df["EBT"] > 0) # RID is the only taxable revenue for domestic users.
+        df["taxes_total"] = df["taxes_irpef"] # total taxes paid by the user
+        df["E"] =  df["EBT"] + df["taxes_total"] # net ernings 
+        df["E"] += df["revenues_valorization"] # adding valorization Arera (non taxable)
+        df["E"] += df["revenues_incentives"] # adding incentive TIP (non taxable)
+
+    elif user_category == "pubblico": # Public users pay no taxes and no interest is deductible.
+        df["EBIT"] = df["EBITDA"] # public users pays no taxes, so the deduction of amortization and passive interests doesn't apply.
+        df["EBT"] = df["EBIT"] # net earnings
+        df["E"] += df["revenues_valorization"] # adding valorization Arera (non taxable)
+        df["E"] += df["revenues_incentives"] # adding incentive TIP (non taxable)
+        df["taxes_total"] = 0.0 # total taxes paid by the public user
+
+    elif user_category in ["industriale"]:
+        df["EBIT"] = df["EBITDA"] + df["da_total"] # industrial user deducts the amortization
+        df["EBT"] = df["EBIT"] + df["debt_interest"] # industrial user deducts the debt interest (for simplicity, we assume that the debt interest is entirely deductible, even if in reality it might be partially deductible due to the 30% of ROL.)
+        df["taxes_ires"] = - df["EBT"] * ires * (df["EBT"] > 0) # passive interest are deductible for IRES, so we use EBT.
+        df["taxes_irap"] = - df["EBIT"] * irap * (df["EBIT"] > 0) # passive interest are not deductible for IRAP, so we use EBIT instead of EBT.
+        df["taxes_total"] = df["taxes_ires"] + df["taxes_irap"] # total taxes paid by the user
+        df["E"] =  df["EBT"] + df["taxes_total"] # net earnings, we don't add valorization and incentive because they are already considered in the tax calculation.
+
+    elif user_category in ["commerciale"]:
+        df["EBIT"] = df["EBITDA"] + df["da_total"] # commercial user deducts the amortization
+        df["EBT"] = df["EBIT"] + df["debt_interest"] # commercial user deducts the debt interest (for simplicity, we assume that the debt interest is entirely deductible, even if in reality it might be partially deductible due to the 30% of ROL.)
+        df["taxes_irpef"] = - df["EBT"] * irpef * (df["EBT"] > 0) # for the commercial user only IRPEF applies.
+        df["taxes_total"] = df["taxes_irpef"] # total taxes paid by the user
+        df["E"] =  df["EBT"] + df["taxes_total"] # net earnings, we don't add valorization and incentive because they are already considered in the tax calculation.
+
+    elif user_category == "CACER":
+        # for the cacer, only the IRES tax applies on the rid. No taxes on valorization and incentives are considered.
+        df["EBIT"] = df["EBITDA"] + df["da_total"] # CACER deducts the amortization
+        if ("debt_interest" in df.columns):
+            df["EBT"] = df["EBIT"] + df["debt_interest"] # CACER deducts the debt interest (for simplicity, we assume that the debt interest is entirely deductible, even if in reality it might be partially deductible due to the 30% of ROL.)
+        else:
+            df["EBT"] = df["EBIT"] # CACER deducts the debt interest (for simplicity, we assume that the debt interest is entirely deductible, even if in reality it might be partially deductible due to the 30% of ROL.)
+        active_cacer_ires = wb.sheets["Taxes"]["active_cacer_ires"].value
+        active_cacer_irpef = wb.sheets["Taxes"]["active_cacer_irpef"].value
+        if recap["type_of_cacer"] == "AUC":
+            active_cacer_ires = wb.sheets["Taxes"]["active_auc_ires"].value
+            active_cacer_irpef = wb.sheets["Taxes"]["active_auc_irpef"].value
+        df["taxes_ires"] = - df["EBT"] * active_cacer_ires * (df["EBT"] > 0) # passive interest are deductible for IRES, so we use EBT.
+        df["taxes_irpef"] = - df["EBT"] * active_cacer_irpef * (df["EBT"] > 0) # passive interest are deductible for IRPEF, so we use EBT.
+        df["taxes_total"] = df["taxes_ires"] + df["taxes_irpef"] # total taxes paid by the user
+        df["E"] =  df["EBT"] + df["taxes_total"] # net earnings, we don't add valorization and incentive because they are already considered in the tax calculation.
+    
+    else:
+        raise ValueError("Unknown user category: {}".format(user_category))
+# ---------------------------------------------------------------
+    # calculating the net earnings, which will be used for the DCF analysis
+    #df["Net Earnings"] = df["E"]
+
+    # adding the non-taxable revenues to the net earnings to get the net final earnings, which will be used for the DCF analysis
+    revenues_to_add = (df["revenues_total"] - df["revenues_total_taxable"])
+
+    # for domestic and public users, the revenues from incentive and valorization are already included in the net earnings (avoid double counting)
+    if user_category in ["domestico"]:
+        # TIP and ARERA valorization are already included in E for this users
+        revenues_to_add -= (df["revenues_incentives"] + df["revenues_valorization"])
+
+    df["Net Final Earnings"] = df["E"] + revenues_to_add
+
 
     ######## FREE CASH FLOW ########################
 
-    df["FCF"] = df["capex_total"] + df["opex_total"] + df["revenues_total"] + df["taxes_total"] + df["debt_interest"]
+    df["FCF"] = df["capex_total"] + df["opex_total"] + df["revenues_total"] + df["taxes_total"] + df["debt_installment"]
     df["FCF_cum"] = df["FCF"].cumsum()
 
     ######## DISCOUNTED CASH FLOW ########################
@@ -2840,7 +2937,7 @@ def aggregate_FM_single_group(flag_configuration = True, user_group="project"):
                 continue # skip results sheets which refear to the single user, no point in aggregating them
 
             df = df.T # Transpose the dataframe, month_number on index and item on columns
-            cols_to_ignore = [col for col in df.columns if col in ['inflation_factor','discount_factor',"month","EBITDA","EBIT","PBT","FCF_cum","DCF_cum"]]
+            cols_to_ignore = [col for col in df.columns if col in ['inflation_factor','discount_factor',"month","EBITDA","EBIT","EBT","FCF_cum","DCF_cum"]]
             cols_to_read = [cols for cols in df.columns if cols not in cols_to_ignore]
             # print(df)
 
