@@ -139,9 +139,18 @@ def generate_calendar():
 
     # getting all needed inputs from config.yml  
     config = yaml.safe_load(open("config.yml", 'r'))
-    start_date = str(config['start_date'])
+    start_date = str(config.get('start_date'))
 
-    project_lifetime_yrs = config['project_lifetime_yrs']
+    project_lifetime_yrs = config.get('project_lifetime_yrs')
+
+    try:
+        parsed_start_date = pd.Timestamp(start_date)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("Invalid start_date: provide a valid date on 1 January") from exc
+    if pd.isna(parsed_start_date) or parsed_start_date.month != 1 or parsed_start_date.day != 1:
+        raise ValueError("Invalid start_date: the simulation must start on 1 January")
+    if isinstance(project_lifetime_yrs, (bool, np.bool_)) or not isinstance(project_lifetime_yrs, (int, np.integer)) or project_lifetime_yrs <= 0:
+        raise ValueError("Invalid project_lifetime_yrs: provide a strictly positive integer number of years")
 
     delta_t = config['delta_t']
 

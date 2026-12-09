@@ -102,8 +102,8 @@ def run_user_type_bill(user_type):
         if scheme == "schema_1":
             user_load["energy_price"] = me_quota_energia_dict["F1"] # €/kWh, senza variazione annuale
         else:
-            me_quota_energia_dict["F2"] = me_quota_energia_dict["F1"]
-            me_quota_energia_dict["F3"] = me_quota_energia_dict["F2"]
+            me_quota_energia_dict.setdefault("F2", me_quota_energia_dict["F1"])
+            me_quota_energia_dict.setdefault("F3", me_quota_energia_dict["F2"])
             user_load["fascia"] = get_calendar().set_index("datetime")["fascia"]
             assert not  user_load["fascia"].isna().any(), "ERROR: There are NaN values in the fascia columnns"
             user_load["fascia"] = user_load["fascia"].replace({1: "F1", 2: "F2", 3: "F3"})
@@ -461,7 +461,7 @@ def incentives():
         
         F_pnrr = 0 if np.isnan(F_pnrr) else F_pnrr
         # calculating the incentive tariff and incentives for given plant
-        df_merged["tariffa_premio"] = (np.minimum(cap_parte_variabile, TP_base + np.maximum(0, 180 - df_merged["PZO"])) + FC_zonale) * (1 - F_pnrr)
+        df_merged["tariffa_premio"] = (np.minimum(cap_parte_variabile, TP_base + np.maximum(0, 180 - df_merged["PZO"] * 1000)) + FC_zonale) * (1 - F_pnrr)
 
         # TO BE FIXED: put in a better position, no need to arrive up to here
         if recap["type_of_cacer"] == "NO_CACER":
@@ -531,7 +531,7 @@ def incentives():
 
     max_grant_pnrr = max(0, max([registry_plants[plant]["grant_pnrr"] for plant in registry_plants if not np.isnan(registry_plants[plant]["grant_pnrr"])]))
     print("\nThe max_grant_pnrr found is: ", max_grant_pnrr)
-    surplus_threshold = 0.55 * (grant_pnrr == 0) + 0.45 * (grant_pnrr > 0) # upperbound threshold for the shared energy
+    surplus_threshold = 0.55 * (max_grant_pnrr == 0) + 0.45 * (max_grant_pnrr > 0) # upperbound threshold for the shared energy
     print("The surplus threshold is: ", surplus_threshold)
 
     yearly_shared_energy = pd.read_csv(config["filename_incentive_shared_energy_yearly"], index_col=0)["perc_cond_annuale"]
@@ -548,7 +548,7 @@ def incentives():
         df_merged_monthly["yearly_shared_energy"] = [yearly_shared_energy[year] for year in df_merged_monthly["year"]]
 
         #calculating the surplus
-        df_merged_monthly["surplus"] = df_merged_monthly["incentivo_totale"] * np.maximum(0,(df_merged_monthly["yearly_shared_energy"] - surplus_threshold) / df_merged_monthly["yearly_shared_energy"])
+        df_merged_monthly["surplus"] = df_merged_monthly["incentivo_totale"] * np.maximum(0,(df_merged_monthly["yearly_shared_energy"] - surplus_threshold))
         df_merged_monthly["incentivo"] = df_merged_monthly["incentivo_totale"] - df_merged_monthly["surplus"]
 
     # social fund: it is the fund addressed to social purposes and it can be originated by:
@@ -891,7 +891,7 @@ def calculation_monthly_energy_sold():
     MT_losses = float(config['perdite_MT'])
     BT_losses = float(config['perdite_BT'])
 
-    PZO = generate_PZO_values() # houly profile of PZO for entire project lifetime [df]
+    PZO = add_leap_day(generate_PZO_values()) # houly profile of PZO for entire project lifetime [df]
 
     monthly_energy_sold_df = pd.DataFrame() # initialization
     gen_data = get_input_gens_analysis()[2]
@@ -1051,7 +1051,6 @@ def aggregate_CACER_RID():
         number_of_users = registry_user_types[user]["num"] # number o f users for this user type
         
         # summing up all the users' RID
-        rid["CER"] = rid[user].multiply(number_of_users) 
         if first_loop_flag: 
             rid["CER"] = rid[user].multiply(number_of_users) 
             first_loop_flag = False 
@@ -1785,7 +1784,8 @@ def cash_flows_per_user(user = "CACER"):
         assert len(users_present_month_1_non_dummy) > 0, "ERROR: currently we need at least one user to be present at month 1 to bear cacer kickoff costs"
         cacer_kickoff = - abs(active_cacer_kickoff) / len(users_present_month_1_non_dummy) # must be negative as it is an expense
         cacer_kickoff = cacer_kickoff * (flag_user_is_cacer == False) # if user is CACER, then goes to 0
-
+        cacer_kickoff *= (user in users_present_month_1_non_dummy) # if user is not present at month 1, then goes to 0
+    
     capex_costs_per_item = wb.sheets["CAPEX"]["capex_table"].options(pd.Series, header=1, index=True, expand='table').value
     da_per_item = capex_costs_per_item.loc["amortization",:]
     duration_per_item = capex_costs_per_item.loc["duration",:]
@@ -1799,7 +1799,9 @@ def cash_flows_per_user(user = "CACER"):
 
     df_totals["capex_total"] = 0
     df_totals["da_total"] = 0
+    df_totals["debt_disbursment"] = 0
     df_totals["debt_installment"] = 0
+    df_totals["debt_interest"] = 0.0
     df_totals["opex_total"] = 0
     df_totals["revenues_total"] = 0
 
@@ -1822,7 +1824,9 @@ def cash_flows_per_user(user = "CACER"):
         
         df_totals["capex_total"] += df[capex_cols].sum(axis=1)
         df_totals["da_total"] += df[da_cols].sum(axis=1)
+        df_totals["debt_disbursment"] += df["debt_disbursment"]
         df_totals["debt_installment"] += df["debt_installment"]
+        df_totals["debt_interest"] += df["debt_interest"]
         df_totals["opex_total"] += df[opex_cols].sum(axis=1)
         df_totals["revenues_total"] += df[revenues_cols].sum(axis=1)
     
@@ -1865,13 +1869,13 @@ def cash_flows_per_user(user = "CACER"):
         # incentives_user_repartition_share = pd.read_excel(config["filename_ownership_matrix"], index_col=0, sheet_name=plant).loc[user] # series of floats, index are month_number
         incentives_user_repartition_share.index = incentives_user_repartition_share.index.astype(int) # making sure the index are integers
 
-        # please note: we shall not not apply inflation to the incentives, as TIP is fixed by decree. Inflation only applies to valorization, which is updated by ARERA on quartely basis
+        # TIP, surplus and ARERA valorization are kept constant in nominal terms; no additional inflation is applied.
         if flag_user_is_cacer:
             # in case of CACER, we want to explicitely keep track the cash in and out from GSE. Mathematically it's the same as below, but still we bring evidence of the transactions
             df["revenues_incentives_from_GSE"] =  + df_incentives["incentivo"] # 100%, cash in, positive
             df["opex_incentives_repartition"] = - df_incentives["incentivo"] * (1 - incentives_user_repartition_share)# cash out, negative
-            df["revenues_valorization_from_GSE"] = + df_incentives["valorizzazione"] * 1 * df["inflation_factor"] # 100%, cash in, positive
-            df["opex_valorization_repartition"] = - df_incentives["valorizzazione"] * (1 - incentives_user_repartition_share) * df["inflation_factor"]# cash out, negative
+            df["revenues_valorization_from_GSE"] = + df_incentives["valorizzazione"] * 1 # 100%, cash in, positive
+            df["opex_valorization_repartition"] = - df_incentives["valorizzazione"] * (1 - incentives_user_repartition_share)# cash out, negative
             # making sure there are no NaN values, which happens if indeces are not aligned
             assert not df['revenues_incentives_from_GSE'].isna().any(), "ERROR: There are NaN values in the CACER incentives revenue"
             assert not df['revenues_valorization_from_GSE'].isna().any(), "ERROR: There are NaN values in the CACER valorization revenue"
@@ -1887,7 +1891,7 @@ def cash_flows_per_user(user = "CACER"):
             assert not df['revenues_valorization_from_GSE'].isna().any(), "ERROR: There are NaN values in the CACER valorization revenue"
         else: 
             df["revenues_incentives"] = df_incentives["incentivo"] * incentives_user_repartition_share 
-            df["revenues_valorization"] = df_incentives["valorizzazione"] * incentives_user_repartition_share * df["inflation_factor"]
+            df["revenues_valorization"] = df_incentives["valorizzazione"] * incentives_user_repartition_share
             # making sure there are no NaN values, which happens if indeces are not aligned
             assert not df['revenues_incentives'].isna().any(), "ERROR: There are NaN values in the incentives revenue"
             assert not df['revenues_valorization'].isna().any(), "ERROR:There are NaN values in the valorization revenue"
@@ -2042,7 +2046,7 @@ def cash_flows_per_user_per_plant(plant, user):
 
     # in case of AUC, the prosumer is the condominium, which is a dummy user and the savings shall be split between the other users, as they are the ones paying the bills
     df_result["revenues_condominium_electricity_savings"] = 0 # initializing, if not AUC it remains 0
-    if recap["type_of_cacer"] == "AUC":
+    if recap["type_of_cacer"] == "AUC" and registry_plants[plant]["condominium"] and registry_users[registry_plants[plant]["titolare_POD"]]["dummy_user"]:
         # calculating the savings for the condominium
         membership_matrix_user = pd.read_csv(config["filename_membership_matrix"], index_col=0, header=1).T[user] # month "YYYY-MM" as index
         plant_operation_matrix_plant = pd.read_excel(config["filename_plant_operation_matrix"], sheet_name= "plant_operation_matrix", index_col=0, header=1).T[plant] # month "YYYY-MM" as index
@@ -2114,7 +2118,7 @@ def cash_flows_for_all_users():
 
     # Organizing the results for the social fund
     df_social_fund = get_FM_template() # month as index
-    df_social_fund["revenues_social_fund"] = pd.read_csv(config["filename_CACER_incentivi"]).set_index("month_number")["social_fund"] * df_social_fund["inflation_factor"] 
+    df_social_fund["revenues_social_fund"] = pd.read_csv(config["filename_CACER_incentivi"]).set_index("month_number")["social_fund"]
     # df_social_fund.T.to_excel(config["foldername_finance_users"]+"//social_fund.xlsx", sheet_name= "totals")
     df_social_fund.T.to_excel(config["foldername_finance_users"]+"//social_fund.xlsx", sheet_name= "CACER")
 
@@ -2135,11 +2139,6 @@ def cash_flows_per_plant(plant):
 
     config = yaml.safe_load(open("config.yml", 'r'))
     registry_plants = yaml.safe_load(open(config["filename_registry_plants_yml"], 'r'))
-
-    if not registry_plants[plant]["new_plant"]:
-        print(f"Plant {blue(plant)} existed before the CACER constitution, so the capex calculation will not be performed")
-        #exiting the function
-        return 
 
     item_list = ["pv","pv_inverter","battery","wind","mv_cabinet","grant_pnrr","grant_private"]
     capex_item_list = ["capex_" + x for x in item_list] 
@@ -2194,12 +2193,14 @@ def cash_flows_per_plant(plant):
         if item == "pv" and registry_plants[plant]["pv_mounting"] == "ground":
             capex_value *= ground_mounted_factor
 
+        total_plant_capex += capex_value # updating total capex of the plant for the given customer
+        if not registry_plants[plant]["new_plant"]:
+            continue
+
         df.loc[disbursement_month,capex_item] += capex_value
         print(f"\t- Capex {item}:€ {capex_value:,.2f}")
 
-        total_plant_capex += capex_value # updating total capex of the plant for the given customer
-
-        da_months = min(da_per_item[item] * 12, config["project_lifetime_yrs"]*12 - commissioning_month) #we make sure the da time from filename_registry_plants_ymlssioning does not exceed that project lifetime
+        da_months = min(da_per_item[item] * 12, config["project_lifetime_yrs"]*12 - disbursement_month + 1) #we make sure the da time from filename_registry_plants_ymlssioning does not exceed that project lifetime
 
         ### Depreciation & Amortization of capex item
 
@@ -2216,6 +2217,8 @@ def cash_flows_per_plant(plant):
     # GRANTS ################################################################################################################
 
     for item in ["grant_pnrr","grant_private"]:
+        if not registry_plants[plant]["new_plant"]:
+            continue
 
         #allocating grants at the filename_registry_plants_ymlssioning month  
 
@@ -2230,7 +2233,7 @@ def cash_flows_per_plant(plant):
             print(f"{item} applied for {grant_pu*100:,.0f}% over total: € {capex_value:,.2f}")
             df.loc[disbursement_month,"capex_"+item] += capex_value
 
-            da_months = min(da_per_item["pv"] * 12, config["project_lifetime_yrs"]*12 - disbursement_month) # for grants, we consider the pv as reference
+            da_months = min(da_per_item["pv"] * 12, config["project_lifetime_yrs"]*12 - disbursement_month + 1) # for grants, we consider the pv as reference
 
             # da of capex item
             da_amount = capex_value / da_months
@@ -2258,6 +2261,8 @@ def cash_flows_per_plant(plant):
         replacement_month_from_commissioning = capex_costs_per_item.loc["duration",item] * 12 # replacement after commissioning of plant
         # print("replacement_month_from_commissioning " + str(replacement_month_from_commissioning))
         replacement_month = commissioning_month + replacement_month_from_commissioning # it's the actual replacement month from beginning of project
+        if replacement_month not in df.index:
+            continue
         
         capex_value = - registry_plants[plant]["capex_"+ replacement_item] * df.loc[replacement_month,"inflation_factor"]
 
@@ -2284,7 +2289,7 @@ def cash_flows_per_plant(plant):
     # introducing a debt for the initial capex 
     debt = registry_plants[plant]['debt'] # debt in pu (0 to 1)
 
-    if debt != None or debt != np.nan:
+    if registry_plants[plant]["new_plant"] and (debt != None or debt != np.nan):
 
         cost_of_capital_table = wb.sheets["CAPEX"]["cost_of_capital_table"].options(pd.Series, header=1, index=True, expand='table').value
 
@@ -2298,18 +2303,20 @@ def cash_flows_per_plant(plant):
         df["debt_disbursment"] = df_debt["debt_disbursment"]
         df["debt_installment"] = df_debt["debt_installment"]
         df["debt_interest"] = df_debt["debt_interest"]
-    else: 
+    else:
         df_debt = pd.DataFrame()
         df["debt_disbursment/payment"] = 0
         df["debt_interest"] = 0
         df["debt_disbursment"] = 0
         df["debt_installment"] = 0
+        if not registry_plants[plant]["new_plant"]:
+            df_debt = df[["month", "debt_disbursment/payment", "debt_interest", "debt_disbursment", "debt_installment"]].copy()
 
     ###########################################################################################################
     # OPEX ####################################################################################################
     ###########################################################################################################
 
-    df_opex = opex_per_plant(plant, asset_value=total_plant_capex)
+    df_opex = opex_per_plant(plant, asset_value=total_plant_capex / df.loc[disbursement_month,"inflation_factor"])
 
     ###########################################################################################################
     # revenues ####################################################################################################
@@ -2473,7 +2480,7 @@ def opex_per_plant(plant, asset_value):
 
     # opex contingencies
     contingency_factor = opex_plant_table.loc["contingency","Value"] # p.u. over opex subtotal per year
-    df["opex_contingency"] = df["plant_active_production"] * df["inflation_factor"] * df["opex_subtotal"] * contingency_factor / 12 # negative sign = expense
+    df["opex_contingency"] = df["plant_active_production"] * df["opex_subtotal"] * contingency_factor # negative sign = expense
     df["opex_subtotal"] += df["opex_contingency"]
 
     total_first_year = sum(df.loc[commissioning_month : commissioning_month + 12, "opex_subtotal"]) # summing opex of first 12 months of operation
@@ -2571,19 +2578,28 @@ def DCF_analysis(user):
     df_cacer = pd.read_excel(filename_user, sheet_name= "CACER", index_col=0, header=0).T
     
     if user == "CACER":
-        df_cacer["revenues_incentives"] = df_cacer["revenues_incentives_from_GSE"] - df_cacer["opex_incentives_repartition"]
-        df_cacer["revenues_valorization"] = df_cacer["revenues_valorization_from_GSE"] - df_cacer["opex_valorization_repartition"]
+        df_cacer["revenues_incentives"] = df_cacer["revenues_incentives_from_GSE"] + df_cacer["opex_incentives_repartition"]
+        df_cacer["revenues_valorization"] = df_cacer["revenues_valorization_from_GSE"] + df_cacer["opex_valorization_repartition"]
     df["revenues_incentives"] = df_cacer["revenues_incentives"]
     df["revenues_valorization"] = df_cacer["revenues_valorization"]
     df["revenues_rid"] = 0 # initialization
+
+    if flag_user_not_CACER and registry_users[user]["type"] in ["prosumer", "producer"]:
+        with pd.ExcelFile(filename_user) as user_workbook:
+            user_sheet_names = user_workbook.sheet_names
     
     # 1) Removing the energy savings from the total revenues to get the taxable revenues
     # 1a) for private prosumers
     if flag_user_not_CACER and registry_users[user]["type"] == "prosumer":
         # if the user is a prosumer, it means the revenues include the electricity bill savings, which are indirect and non taxable
         plants = [plant for plant in registry_plants if registry_plants[plant]["titolare_POD"] == user] # for how the user_id assignation is structured, currently this should be a list of one value only
-
         for plant in plants:
+            if plant not in user_sheet_names:
+                raise ValueError(
+                    f"Foglio finanziario utente-impianto non generato: utente={user}, "
+                    f"impianto={plant}, workbook={filename_user}. "
+                    "Verificare investimento, proprietà e titolarità POD."
+                )
             df_plant = pd.read_excel(config["foldername_finance_users"]+user+".xlsx", sheet_name=plant, index_col=0, header=0).T
             df["revenues_total_taxable"] -= df_plant["revenues_electricity_savings"]
             # furthermore, we collect the rid revenues for the plant as well
@@ -2594,7 +2610,7 @@ def DCF_analysis(user):
     if recap["type_of_cacer"] == "AUC" and flag_user_not_CACER:
         # for simulation purposes, in case of user==cacer, if it's an AUC, the plant is owned by the users based on the ownership matrix, not by the cacer itself. 
         # the CACER.xlsx will not have the plant sheet, in fact
-        plants = [plant for plant in registry_plants if registry_plants[plant]["condominium"]] # we might have multiple sections of the plant, or condomium with multiple roofs and PODs, so plants might be more than one
+        plants = [plant for plant in registry_plants if registry_plants[plant]["condominium"] and registry_users[registry_plants[plant]["titolare_POD"]]["dummy_user"]] # we might have multiple sections of the plant, or condomium with multiple roofs and PODs, so plants might be more than one
         for plant in plants:
             df_plant = pd.read_excel(config["foldername_finance_users"]+user+".xlsx", sheet_name=plant, index_col=0, header=0).T
             df["revenues_total_taxable"] -= df_plant["revenues_condominium_electricity_savings"]
@@ -2602,8 +2618,14 @@ def DCF_analysis(user):
     if flag_user_not_CACER and registry_users[user]["type"] == "producer":
         # if the user is a producer, it means the revenues include rid
         plants = [plant for plant in registry_plants if registry_plants[plant]["titolare_POD"] == user] # for how the user_id assignation is structured, currently this should be a list of one value only
-        
+
         for plant in plants:
+            if plant not in user_sheet_names:
+                raise ValueError(
+                    f"Foglio finanziario utente-impianto non generato: utente={user}, "
+                    f"impianto={plant}, workbook={filename_user}. "
+                    "Verificare investimento, proprietà e titolarità POD."
+                )
             df_plant = pd.read_excel(config["foldername_finance_users"]+user+".xlsx", sheet_name=plant, index_col=0, header=0).T
             df["revenues_rid"] += df_plant["revenues_rid"]
 
@@ -2635,9 +2657,17 @@ def DCF_analysis(user):
     df["taxes_irap"] = 0.0
     df["taxes_irpef"] = 0.0
 
+    # Allocate each annual tax across the calendar months present in that year.
+    tax_year = df["month"].str[:4]
+    months_in_year = tax_year.groupby(tax_year).transform("size")
+
     if user_category == "domestico":
         df["EBT"] = df["EBITDA"] # domestic user cannot deduct amortization or debt interest
-        df["taxes_irpef"] = - df["EBT"] * irpef * (df["EBT"] > 0) # RID is the only taxable revenue for domestic users.
+        domestic_rid = pd.Series(0.0, index=df.index)
+        for sheet_name, df_plant in pd.read_excel(filename_user, sheet_name=None, index_col=0, header=0).items():
+            if sheet_name in registry_plants:
+                domestic_rid += df_plant.T["revenues_rid"]
+        df["taxes_irpef"] = - domestic_rid.groupby(tax_year).transform("sum").clip(lower=0) * irpef / months_in_year # RID is the only taxable revenue for domestic users.
         df["taxes_total"] = df["taxes_irpef"] # total taxes paid by the user
         df["E"] =  df["EBT"] + df["taxes_total"] # net ernings 
         df["E"] += df["revenues_valorization"] # adding valorization Arera (non taxable)
@@ -2646,22 +2676,21 @@ def DCF_analysis(user):
     elif user_category == "pubblico": # Public users pay no taxes and no interest is deductible.
         df["EBIT"] = df["EBITDA"] # public users pays no taxes, so the deduction of amortization and passive interests doesn't apply.
         df["EBT"] = df["EBIT"] # net earnings
-        df["E"] += df["revenues_valorization"] # adding valorization Arera (non taxable)
-        df["E"] += df["revenues_incentives"] # adding incentive TIP (non taxable)
+        df["E"] = df["EBT"]
         df["taxes_total"] = 0.0 # total taxes paid by the public user
 
     elif user_category in ["industriale"]:
         df["EBIT"] = df["EBITDA"] + df["da_total"] # industrial user deducts the amortization
         df["EBT"] = df["EBIT"] + df["debt_interest"] # industrial user deducts the debt interest (for simplicity, we assume that the debt interest is entirely deductible, even if in reality it might be partially deductible due to the 30% of ROL.)
-        df["taxes_ires"] = - df["EBT"] * ires * (df["EBT"] > 0) # passive interest are deductible for IRES, so we use EBT.
-        df["taxes_irap"] = - df["EBIT"] * irap * (df["EBIT"] > 0) # passive interest are not deductible for IRAP, so we use EBIT instead of EBT.
+        df["taxes_ires"] = - df["EBT"].groupby(tax_year).transform("sum").clip(lower=0) * ires / months_in_year # passive interest are deductible for IRES, so we use EBT.
+        df["taxes_irap"] = - df["EBIT"].groupby(tax_year).transform("sum").clip(lower=0) * irap / months_in_year # passive interest are not deductible for IRAP, so we use EBIT instead of EBT.
         df["taxes_total"] = df["taxes_ires"] + df["taxes_irap"] # total taxes paid by the user
         df["E"] =  df["EBT"] + df["taxes_total"] # net earnings, we don't add valorization and incentive because they are already considered in the tax calculation.
 
     elif user_category in ["commerciale"]:
         df["EBIT"] = df["EBITDA"] + df["da_total"] # commercial user deducts the amortization
         df["EBT"] = df["EBIT"] + df["debt_interest"] # commercial user deducts the debt interest (for simplicity, we assume that the debt interest is entirely deductible, even if in reality it might be partially deductible due to the 30% of ROL.)
-        df["taxes_irpef"] = - df["EBT"] * irpef * (df["EBT"] > 0) # for the commercial user only IRPEF applies.
+        df["taxes_irpef"] = - df["EBT"].groupby(tax_year).transform("sum").clip(lower=0) * irpef / months_in_year # for the commercial user only IRPEF applies.
         df["taxes_total"] = df["taxes_irpef"] # total taxes paid by the user
         df["E"] =  df["EBT"] + df["taxes_total"] # net earnings, we don't add valorization and incentive because they are already considered in the tax calculation.
 
@@ -2677,8 +2706,15 @@ def DCF_analysis(user):
         if recap["type_of_cacer"] == "AUC":
             active_cacer_ires = wb.sheets["Taxes"]["active_auc_ires"].value
             active_cacer_irpef = wb.sheets["Taxes"]["active_auc_irpef"].value
-        df["taxes_ires"] = - df["EBT"] * active_cacer_ires * (df["EBT"] > 0) # passive interest are deductible for IRES, so we use EBT.
-        df["taxes_irpef"] = - df["EBT"] * active_cacer_irpef * (df["EBT"] > 0) # passive interest are deductible for IRPEF, so we use EBT.
+        cacer_tax_base = df["EBT"]
+        if recap["type_of_cacer"] in ["CER", "AUC"]:
+            cacer_tax_base = pd.Series(0.0, index=df.index)
+            for sheet_name, df_plant in pd.read_excel(filename_user, sheet_name=None, index_col=0, header=0).items():
+                if sheet_name in registry_plants:
+                    cacer_tax_base += df_plant.T["revenues_rid"]
+        cacer_tax_base = cacer_tax_base.groupby(tax_year).transform("sum").clip(lower=0)
+        df["taxes_ires"] = - cacer_tax_base * active_cacer_ires / months_in_year
+        df["taxes_irpef"] = - cacer_tax_base * active_cacer_irpef / months_in_year
         df["taxes_total"] = df["taxes_ires"] + df["taxes_irpef"] # total taxes paid by the user
         df["E"] =  df["EBT"] + df["taxes_total"] # net earnings, we don't add valorization and incentive because they are already considered in the tax calculation.
     
@@ -2701,7 +2737,7 @@ def DCF_analysis(user):
 
     ######## FREE CASH FLOW ########################
 
-    df["FCF"] = df["capex_total"] + df["opex_total"] + df["revenues_total"] + df["taxes_total"] + df["debt_installment"]
+    df["FCF"] = df["capex_total"] + df["opex_total"] + df["revenues_total"] + df["taxes_total"] + df["debt_installment"] + df["debt_disbursment"]
     df["FCF_cum"] = df["FCF"].cumsum()
 
     ######## DISCOUNTED CASH FLOW ########################
@@ -2736,7 +2772,7 @@ def DCF_analysis(user):
     else:
         final_full_month = df[df.DCF_cum < 0].index.values.max()
     if final_full_month == df.index.values.max(): # no return on investment
-        payback_period_yrs = final_full_month / 12
+        payback_period_yrs = np.nan
     else:
         # fractional_month = - df.DCF_cum[final_full_month] / df.DCF_cum[final_full_month + 1] # I disagree with this method
         delta_y = (df.DCF_cum[final_full_month + 1] - df.DCF_cum[final_full_month])
@@ -2883,8 +2919,8 @@ def organize_simulation_results_for_reporting():
 
     add_to_recap_yml("surplus_real", float(sum(df_incentives["surplus"] * inflation_factor)))
     add_to_recap_yml("incentives_bounded_real",float(sum(df_incentives["incentivo"] * inflation_factor)))
-    add_to_recap_yml("valorizzazione_real",float(sum(df_incentives["valorizzazione"] * inflation_factor)))
-    add_to_recap_yml("social_fund_real",float(sum(df_incentives["social_fund"] * inflation_factor)))
+    add_to_recap_yml("valorizzazione_real",float(sum(df_incentives["valorizzazione"])))
+    add_to_recap_yml("social_fund_real",float(sum(df_incentives["social_fund"])))
     add_to_recap_yml("incentives_total_real",float(sum(df_incentives["incentivo_totale"] * inflation_factor)))
 
     pd.DataFrame(results).to_csv(config["filename_FM_results_last_simulation"]) # table with users on columns and variables on rows
@@ -2942,7 +2978,7 @@ def aggregate_FM_single_group(flag_configuration = True, user_group="project"):
             # print(df)
 
             for col in cols_to_read:
-                if col in results_dict[sheet_name].columns:
+                if col in results_dict[sheet_name].columns and col != "year":
                     results_dict[sheet_name][col] += df[col]
                 else:
                     results_dict[sheet_name][col] = df[col]
@@ -2962,9 +2998,12 @@ def aggregate_FM_single_group(flag_configuration = True, user_group="project"):
 
     # Payback period (inspired by https://sushanthukeri.wordpress.com/2017/03/29/discounted-payback-periods/)
     df = results_dict["DCF_monthly"]
-    final_full_month = df[df.DCF_cum < 0].index.values.max()
+    if df[df.DCF_cum < 0].empty:
+        final_full_month = df.index.values.max()
+    else:
+        final_full_month = df[df.DCF_cum < 0].index.values.max()
     if final_full_month == df.index.values.max(): # no return on investment
-        payback_period_yrs = final_full_month / 12
+        payback_period_yrs = np.nan
     else:
         # fractional_month = - df.DCF_cum[final_full_month] / df.DCF_cum[final_full_month + 1] # I disagree with this method
         delta_y = (df.DCF_cum[final_full_month + 1] - df.DCF_cum[final_full_month])
