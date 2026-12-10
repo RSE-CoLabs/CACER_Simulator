@@ -1780,7 +1780,7 @@ def cash_flows_per_user(user = "CACER"):
         cacer_kickoff = - abs(active_cacer_kickoff) * flag_user_is_cacer
     else: # splitting between all cacer users present at month 1     
         users_present_month_1 = recap["users_present_month_1"]
-        users_present_month_1_non_dummy = [user for user in users_present_month_1 if not registry_users[user]["dummy_user"]]
+        users_present_month_1_non_dummy = [user for user in users_present_month_1 if not registry_users[user]["dummy_user"]]  and registry_users[user]["flag_cacer"] == True]
         assert len(users_present_month_1_non_dummy) > 0, "ERROR: currently we need at least one user to be present at month 1 to bear cacer kickoff costs"
         cacer_kickoff = - abs(active_cacer_kickoff) / len(users_present_month_1_non_dummy) # must be negative as it is an expense
         cacer_kickoff = cacer_kickoff * (flag_user_is_cacer == False) # if user is CACER, then goes to 0
@@ -2200,19 +2200,21 @@ def cash_flows_per_plant(plant):
         df.loc[disbursement_month,capex_item] += capex_value
         print(f"\t- Capex {item}:€ {capex_value:,.2f}")
 
+        if not isinstance(da_per_item[item], (int, float, np.integer, np.floating)):
+            raise ValueError(f"Invalid amortization duration for plant: {plant}, item: {item}; expected a positive finite number of years")
         da_nominal_months = da_per_item[item] * 12
         if not np.isfinite(da_nominal_months) or da_nominal_months <= 0:
             raise ValueError(f"Invalid amortization duration for plant: {plant}, item: {item}; expected a positive finite number of years")
-        da_months = min(da_nominal_months, config["project_lifetime_yrs"]*12 - disbursement_month + 1)
-        
+        da_months = min(da_nominal_months, config["project_lifetime_yrs"]*12 - disbursement_month + 1) #we make sure the da time from filename_registry_plants_ymlssioning does not exceed that project lifetime
+
         ### Depreciation & Amortization of capex item
 
         da_amount = capex_value / da_nominal_months # da_months 
         da_indexes = np.logical_and(df.index < (da_months + disbursement_month), df.index >= disbursement_month ) # finding the indexes of the month which satifly the 2 conditions
         df.loc[da_indexes, "da_" + item] += da_amount
 
-    expected_amortization = da_amount * da_months
-    assert abs(expected_amortization - df["da_" + item].sum()) < 0.0001, f"Error in calculating the amortization of plant: {plant}, item: {item}"
+        expected_amortization = da_amount * da_months
+        assert abs(expected_amortization - df["da_" + item].sum()) < 0.0001, f"Error in calculating the amortization of plant: {plant}, item: {item}"
     
     # BIG Assumption here: all costs are admissible for grants
     capex_value_admittable_for_grants = total_plant_capex
@@ -2237,17 +2239,19 @@ def cash_flows_per_plant(plant):
             print(f"{item} applied for {grant_pu*100:,.0f}% over total: € {capex_value:,.2f}")
             df.loc[disbursement_month,"capex_"+item] += capex_value
 
-            da_months = min(da_per_item["pv"] * 12, config["project_lifetime_yrs"]*12 - disbursement_month + 1) # for grants, we consider the pv as reference
+            da_nominal_months = da_per_item["pv"] * 12
+            da_months = min(da_nominal_months, config["project_lifetime_yrs"]*12 - disbursement_month + 1) # for grants, we consider the pv as reference
 
             # da of capex item
-            da_amount = capex_value / da_months
+            da_amount = capex_value / da_nominal_months
             da_indexes = np.logical_and(df.index < (da_months + disbursement_month), df.index >= disbursement_month ) # finding the indexes of the month which satifly the 2 conditions
             df.loc[da_indexes, "da_" + item] += da_amount
             # print(f"capex_value = {capex_value}")
             # print(f"da_amount= {da_amount}")
             # print(f"da_months= {da_months}")
             # print(df["da_" + item].sum())
-            assert abs(capex_value - df["da_" + item].sum()) < 0.0001, f"ERROR in calculating the grant amortization of plant: {plant}, item: {item}"
+            expected_amortization = da_amount * da_months
+            assert abs(expected_amortization - df["da_" + item].sum()) < 0.0001, f"Error in calculating the amortization of plant: {plant}, item: {item}"
 
     # CAPEX of REPLACEMENTS ########################################################################################
 
@@ -2272,9 +2276,9 @@ def cash_flows_per_plant(plant):
             or replacement_month_from_commissioning <= 0
             or replacement_month_from_commissioning % 1 != 0
         ):
-            raise ValueError(f"Invalid replacement duration: {plant}, {item}")        # print("replacement_month_from_commissioning " + str(replacement_month_from_commissioning))
+            raise ValueError(f"Invalid replacement duration: {plant}, {item}")
+        # print("replacement_month_from_commissioning " + str(replacement_month_from_commissioning))
         replacement_month = commissioning_month + replacement_month_from_commissioning # it's the actual replacement month from beginning of project
-        
         if replacement_month not in df.index:
             continue
 
@@ -2453,14 +2457,14 @@ def debt_and_interest_per_plant(loan, interest_rate_yrs, loan_start_month, loan_
     df = get_FM_template()
     df = df[['month']]
     if loan > 0 and loan_end_month > df.index.max():
-            warning_message = (
-                f"WARNING: Loan repayment extends beyond the simulation horizon. "
-                f"Loan: EUR {loan:,.2f}; disbursement month: {loan_start_month}; "
-                f"last installment month: {loan_end_month}; last simulation month: {df.index.max()}"
-            )
-            if df.index.max() in cf_table.index:
-                warning_message += f"; outstanding debt at simulation end: EUR {cf_table.loc[df.index.max(), 'debt_ending_balance']:,.2f}"
-            print(warning_message)
+        warning_message = (
+            f"WARNING: Loan repayment extends beyond the simulation horizon. "
+            f"Loan: EUR {loan:,.2f}; disbursement month: {loan_start_month}; "
+            f"last installment month: {loan_end_month}; last simulation month: {df.index.max()}"
+        )
+        if df.index.max() in cf_table.index:
+            warning_message += f"; outstanding debt at simulation end: EUR {cf_table.loc[df.index.max(), 'debt_ending_balance']:,.2f}"
+        print(warning_message)
     df = pd.concat((df, cf_table), axis=1).fillna(0)
  
     return df
