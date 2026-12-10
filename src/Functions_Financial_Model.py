@@ -2200,16 +2200,20 @@ def cash_flows_per_plant(plant):
         df.loc[disbursement_month,capex_item] += capex_value
         print(f"\t- Capex {item}:€ {capex_value:,.2f}")
 
-        da_months = min(da_per_item[item] * 12, config["project_lifetime_yrs"]*12 - disbursement_month + 1) #we make sure the da time from filename_registry_plants_ymlssioning does not exceed that project lifetime
-
+        da_nominal_months = da_per_item[item] * 12
+        if not np.isfinite(da_nominal_months) or da_nominal_months <= 0:
+            raise ValueError(f"Invalid amortization duration for plant: {plant}, item: {item}; expected a positive finite number of years")
+        da_months = min(da_nominal_months, config["project_lifetime_yrs"]*12 - disbursement_month + 1)
+        
         ### Depreciation & Amortization of capex item
 
-        da_amount = capex_value / da_months
+        da_amount = capex_value / da_nominal_months # da_months 
         da_indexes = np.logical_and(df.index < (da_months + disbursement_month), df.index >= disbursement_month ) # finding the indexes of the month which satifly the 2 conditions
         df.loc[da_indexes, "da_" + item] += da_amount
 
-        assert abs(capex_value - df["da_" + item].sum()) < 0.0001, f"Error in calculating the amortization of plant: {plant}, item: {item}"
-
+    expected_amortization = da_amount * da_months
+    assert abs(expected_amortization - df["da_" + item].sum()) < 0.0001, f"Error in calculating the amortization of plant: {plant}, item: {item}"
+    
     # BIG Assumption here: all costs are admissible for grants
     capex_value_admittable_for_grants = total_plant_capex
     print(f"TOTAL CAPEX: € {capex_value_admittable_for_grants:,.2f}")
@@ -2258,10 +2262,24 @@ def cash_flows_per_plant(plant):
             continue
 
         df["capex_"+replacement_item] = 0 
-        replacement_month_from_commissioning = capex_costs_per_item.loc["duration",item] * 12 # replacement after commissioning of plant
-        # print("replacement_month_from_commissioning " + str(replacement_month_from_commissioning))
+        duration = capex_costs_per_item.loc["duration", item]
+        if not isinstance(duration, (int, float, np.integer, np.floating)):
+            raise ValueError(f"Invalid replacement duration: {plant}, {item}")
+
+        replacement_month_from_commissioning = duration * 12 # replacement after commissioning of plant
+        if (
+            not np.isfinite(replacement_month_from_commissioning)
+            or replacement_month_from_commissioning <= 0
+            or replacement_month_from_commissioning % 1 != 0
+        ):
+            raise ValueError(f"Invalid replacement duration: {plant}, {item}")        # print("replacement_month_from_commissioning " + str(replacement_month_from_commissioning))
         replacement_month = commissioning_month + replacement_month_from_commissioning # it's the actual replacement month from beginning of project
+        
         if replacement_month not in df.index:
+            continue
+
+        exit_month = registry_plants[plant]["exit_month"]
+        if exit_month != "end" and replacement_month >= exit_month:
             continue
         
         capex_value = - registry_plants[plant]["capex_"+ replacement_item] * df.loc[replacement_month,"inflation_factor"]
@@ -2273,14 +2291,29 @@ def cash_flows_per_plant(plant):
             continue
 
         # for the given capex item, we calculate the expected lifetime to be used in the depreciation&amortization calculation. To prevent errors, we impose a cap equal to the project lifetime
-        da_months = config["project_lifetime_yrs"] * 12 - replacement_month + 1
+        if not isinstance(da_per_item[item], (int, float, np.integer, np.floating)):
+            raise ValueError(f"Invalid replacement amortization duration: {plant}, {item}")
 
+        da_nominal_months = da_per_item[item] * 12
+        if (
+            not np.isfinite(da_nominal_months)
+            or da_nominal_months <= 0
+            or da_nominal_months % 1 != 0
+        ):
+            raise ValueError(f"Invalid replacement amortization duration: {plant}, {item}")
+
+        da_months = min(da_nominal_months, config["project_lifetime_yrs"] * 12 - replacement_month + 1)
+        
         # da of capex item
-        da_amount = capex_value / da_months
-        da_indexes = df.index >= (replacement_month)
+        da_amount = capex_value / da_nominal_months
+        da_indexes = np.logical_and(
+            df.index >= replacement_month,
+            df.index < replacement_month + da_months
+        )
 
         df.loc[da_indexes, "da_" + replacement_item] += da_amount
-        assert abs(capex_value - df["da_" + replacement_item].sum()) < 0.0001, f"ERROR in calculating the amortization of plant: {plant}, item: {replacement_item}"
+        expected_amortization = da_amount * da_months
+        assert abs(expected_amortization - df["da_" + replacement_item].sum()) < 0.0001, f"ERROR in calculating the amortization of plant: {plant}, item: {replacement_item}"
 
     ##########################################################################################################
     # DEBT & INTEREST ########################################################################################
@@ -2419,6 +2452,15 @@ def debt_and_interest_per_plant(loan, interest_rate_yrs, loan_start_month, loan_
     # Align results with the financial model template
     df = get_FM_template()
     df = df[['month']]
+    if loan > 0 and loan_end_month > df.index.max():
+            warning_message = (
+                f"WARNING: Loan repayment extends beyond the simulation horizon. "
+                f"Loan: EUR {loan:,.2f}; disbursement month: {loan_start_month}; "
+                f"last installment month: {loan_end_month}; last simulation month: {df.index.max()}"
+            )
+            if df.index.max() in cf_table.index:
+                warning_message += f"; outstanding debt at simulation end: EUR {cf_table.loc[df.index.max(), 'debt_ending_balance']:,.2f}"
+            print(warning_message)
     df = pd.concat((df, cf_table), axis=1).fillna(0)
  
     return df
@@ -2778,7 +2820,7 @@ def DCF_analysis(user):
         delta_y = (df.DCF_cum[final_full_month + 1] - df.DCF_cum[final_full_month])
         fractional_month = abs(df.DCF_cum[final_full_month] / delta_y) # I believe this is the right method using linear interpolation
         payback_period_months = final_full_month + fractional_month
-        payback_period_yrs = payback_period_months / 12
+        payback_period_yrs = (payback_period_months - 1) / 12
 
     wb.sheets.add("DCF_yearly", after="DCF_monthly")
     wb.sheets.add("Results", after="DCF_yearly")
@@ -3009,7 +3051,7 @@ def aggregate_FM_single_group(flag_configuration = True, user_group="project"):
         delta_y = (df.DCF_cum[final_full_month + 1] - df.DCF_cum[final_full_month])
         fractional_month = abs(df.DCF_cum[final_full_month] / delta_y) # I believe this is the right method using linear interpolation
         payback_period_months = final_full_month + fractional_month
-        payback_period_yrs = payback_period_months / 12
+        payback_period_yrs = (payback_period_months - 1) / 12
     print(f"Payback time: {payback_period_yrs:,.1f} yrs")
 
     results_dict["Results"] = pd.DataFrame([irr, net_present_value, payback_period_yrs], index=["IRR", "NPV", "Payback Period"], columns=[user_group]).T
