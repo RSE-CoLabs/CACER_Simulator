@@ -477,7 +477,7 @@ def incentives():
         df_merged["month_number"] = df_merged["month"].apply(lambda x: months_matrix.loc[x])
         commissioning_month = registry_plants[plant]["commissioning_month"]
         expiration_month = commissioning_month + 20 * 12 # 20 years from plant commissioning
-        df_merged.loc[df_merged["month_number"] > expiration_month, "tariffa_premio"] = 0 
+        df_merged.loc[df_merged["month_number"] >= expiration_month, "tariffa_premio"] = 0 
         
         Econd_plant = "Econd_" + plant
         plant_incentive_col = "incentivo_" + plant
