@@ -1780,7 +1780,7 @@ def cash_flows_per_user(user = "CACER"):
         cacer_kickoff = - abs(active_cacer_kickoff) * flag_user_is_cacer
     else: # splitting between all cacer users present at month 1     
         users_present_month_1 = recap["users_present_month_1"]
-        users_present_month_1_non_dummy = [user for user in users_present_month_1 if not registry_users[user]["dummy_user"]]  and registry_users[user]["flag_cacer"] == True]
+        users_present_month_1_non_dummy = [user for user in users_present_month_1 if not registry_users[user]["dummy_user"] and registry_users[user]["flag_cacer"] == True]
         assert len(users_present_month_1_non_dummy) > 0, "ERROR: currently we need at least one user to be present at month 1 to bear cacer kickoff costs"
         cacer_kickoff = - abs(active_cacer_kickoff) / len(users_present_month_1_non_dummy) # must be negative as it is an expense
         cacer_kickoff = cacer_kickoff * (flag_user_is_cacer == False) # if user is CACER, then goes to 0
