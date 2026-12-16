@@ -1,5 +1,0 @@
----
-title: "Financing"
----
-
-Add the Financing content here.

@@ -1,5 +1,0 @@
----
-title: "Incentives Repartition"
----
-
-Add the Incentives Repartition content here.
