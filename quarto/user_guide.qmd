@@ -1,0 +1,23 @@
+---
+title: "USER GUIDE"
+---
+
+The core mission of CACER Simulator project is to provide open, reliable, interoperable, and benchmark implementations of renewable energy community system models, with the aim of advancing research, development, and deployment of sustainable energy solutions in Italy and beyond. With this mission, RSE seeks to foster collaboration, innovation, and knowledge sharing among researchers, developers, and practitioners in the field of renewable energy communities and energy transition, ultimately contributing to the broader goal of a sustainable and resilient energy system with informative insights for stakeholders and decision-makers.
+
+The simulator combines energy-flows modelling, tariff and market inputs, incentive assumptions, and financial analysis. A typical workflow starts from the input files, computes production and consumption profiles, evaluates shared energy and grid exchanges, optionally applies storage logic, estimates bills and revenues, and finally produces economic and financial indicators. In addition, it supports LV and MV distribution grid simulator to analyze the impact of renewable energy communities on the local distribution network.
+
+On top of that, it provides an integrated environment for scenario analysis, allowing users to test different configurations, policies, and market conditions to assess their impact on energy, economic, and financial outcomes. 
+
+The simulator is designed to be modular, extensible, and user-friendly, enabling researchers, developers, and practitioners to model, simulate, and analyze various aspects of renewable energy communities efficiently.
+
+The CACER Simulator is designed by RSE (Ricerca sul Sistema Energetico) in collaboration with external contributors from academia, industry, and research institutions which form the RSE Colabs community.
+
+## What the simulator evaluates
+
+- **Energy performance**: photovoltaic production, user demand, self-consumption, shared energy, self-sufficiency, grid import and export.
+- **Economic benefits**: electricity bill savings, revenues from exported energy, CACER incentives and valorizations.
+- **Financial indicators**: cash-flow analysis, Payback Period, Net Present Value (NPV), Internal Rate of Return (IRR), and stakeholder-level project views.
+- **Configuration behaviour**: user, plant, configuration, stakeholder, CACER, and overall project perspectives.
+
+![CACER Simulator general structure](images/user_guide_1.png)
+    

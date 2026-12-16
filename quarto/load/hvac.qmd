@@ -1,0 +1,17 @@
+---
+title: "Heating, Ventilation, and Air Conditioning (HVAC)"
+---
+
+The simulator includes a model of the Heating, Ventilation, and Air Conditioning (HVAC) system, allowing users to simulate and analyze calculation of the thermal loads and energy flows within CACER members' buildings. 
+
+The HVAC model takes into account the building envelope, internal heat gains, ventilation rates, and the performance characteristics of the heat pump system to provide accurate predictions of energy consumption and thermal comfort levels.
+
+It is composed by two different sub-models:
+
+1. **Building thermal model (MTE)**, which simulates the heat transfer through the building envelope and internal heat gains, and the external weather conditions.
+
+2. **Heat Pump system model (MPDC)**, which simulates the operation and performance of the heat pump system.
+
+
+
+

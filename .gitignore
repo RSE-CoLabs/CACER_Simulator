@@ -77,3 +77,6 @@ files/energy/user_type_energy_exchange.csv
 2. data_analysis_zenodo_induction_hob.ipynb
 3. data_analysis_zenodo_light.ipynb
 4. data_analysis_mendeley.ipynb
+
+/.quarto/
+**/*.quarto_ipynb

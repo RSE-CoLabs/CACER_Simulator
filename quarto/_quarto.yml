@@ -1,0 +1,58 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: "RSE CoLabs - CACER Simulator"
+  navbar:
+    logo: images/favicon.png
+    logo-alt: "RSE CoLabs"
+    pinned: true
+    right:
+      - href: index.qmd
+        text: Library
+      - href: user_guide.qmd
+        text: User Guide
+      - href: examples/examples.qmd
+        text: Examples
+    tools:
+      - href: https://github.com
+        icon: github
+  sidebar:
+    - title: User Guide
+      id: user_guide
+      contents:
+        - user_guide.qmd
+        - section: Load
+          contents:
+          - load/load_emulator.qmd
+          - load/hvac.qmd
+        - section: Energy
+          contents:
+          - energy/pv.qmd
+          - energy/bess.qmd
+          - energy/energy_flows.qmd
+        - section: Finance
+          contents:
+          - finance/introduction.qmd
+          - finance/bills.qmd
+          - finance/incentives.qmd
+          - finance/financing.qmd
+          - finance/incentives_repartition.qmd
+          - finance/DCF_analysis.qmd
+        - section: Grid Load Flow
+          contents:
+          - grid/grid.qmd
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    grid:
+      sidebar-width: 220px
+      body-width: 1000px
+      gutter-width: 1.5rem
+    # toc: true
+
+funding: |
+ "This work has been financed by the Research Fund for the Italian Electrical System under the Three-Year Research Plan 2025-2027 (MASE, Decree n.388 of November 6th, 2024), in compliance with the Decree of April 12th, 2024”.
