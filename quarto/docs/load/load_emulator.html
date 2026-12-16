@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Domestic Load Emulator – RSE CoLabs - CACER Simulator</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-4b3e19664d3877062edb9e848b986de9.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-sidebar floating nav-fixed fullcontent quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../images/favicon.png" alt="RSE CoLabs" class="navbar-logo light-content">
+    <img src="../images/favicon.png" alt="RSE CoLabs" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">RSE CoLabs - CACER Simulator</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Library</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="../user_guide.html" aria-current="page"> 
+<span class="menu-text">User Guide</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../examples/examples.html"> 
+<span class="menu-text">Examples</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+    <a href="https://github.com" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../load/load_emulator.html">Load</a></li><li class="breadcrumb-item"><a href="../load/load_emulator.html">Domestic Load Emulator</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../user_guide.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">USER GUIDE</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Load</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../load/load_emulator.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Domestic Load Emulator</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../load/hvac.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Heating, Ventilation, and Air Conditioning (HVAC)</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Energy</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../energy/pv.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Photovoltaic Productivity</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../energy/bess.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">BESS</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../energy/energy_flows.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Energy flows</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Finance</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../finance/introduction.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../finance/bills.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Bills</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../finance/incentives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Incentives</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../finance/financing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Financing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../finance/incentives_repartition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Incentives Repartition</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../finance/DCF_analysis.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">DCF Analysis</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Grid Load Flow</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../grid/grid.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Load Flow</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../load/load_emulator.html">Load</a></li><li class="breadcrumb-item"><a href="../load/load_emulator.html">Domestic Load Emulator</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Domestic Load Emulator</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>The domestic load emulator creates synthetic users via a probabilistic approach by simulating the electricity consumption of individual household appliances and their 15-minute usage probabilities.</p>
+<p>Some of the main input data used by the emulator include:</p>
+<ul>
+<li>Metadata.</li>
+<li>Usage probabilities.</li>
+<li>Multi-use probabilities, for multiple daily activations.</li>
+<li>Appliance load profiles.</li>
+<li>Base-load profiles.</li>
+<li>National-level distributions of different user clusters.</li>
+<li>Technology ownership data by cluster.</li>
+<li>Monthly appliance activation probabilities.</li>
+</ul>
+<p>Due to the detailed nature of the input data and the probabilistic approach, the emulator requires computationally intensive processing; for this reason, a simplified version can be used by setting the input parameter <code>simplified</code> to <code>true</code>, as described in the documentation, which is more suitable for longer simulation periods or studies where computational efficiency is prioritized over detailed accuracy.</p>
+<p>For more information of the simplified version, please refer to the documentation.</p>
+<section id="when-to-use-the-emulator" class="level2">
+<h2 class="anchored" data-anchor-id="when-to-use-the-emulator">When to Use the Emulator</h2>
+<p>The emulator is useful when real data is not available and: - the simulation includes domestic users where detailed appliance-level consumption patterns are relevant, such as in <em>demand side management studies</em> or <em>energy efficiency assessments</em>. - there is a need to evaluate the impact of different appliance usage scenarios on overall household electricity consumption. - there is no available detailed consumption data for the household, making the emulator a useful tool for generating synthetic profiles.</p>
+<p>If none of the previous conditions apply, for domestic users it is suggested to use the ARERA profiles (which use is integrated in the tool as described in the inputs section), which provide standardized consumption patterns based on historical data consumption in Italy for specific areas and household types. More information can be found on the <a href="https://consumienergia.it/portaleConsumi/it/energia-elettrica-utenze-domestiche.page">ARERA website</a>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="load_1.png" class="img-fluid figure-img"></p>
+<figcaption>Load emulator logic</figcaption>
+</figure>
+</div>
+</section>
+<section id="emulator-logic" class="level2">
+<h2 class="anchored" data-anchor-id="emulator-logic">Emulator Logic</h2>
+<p>The emulator builds 15-minute domestic electricity consumption profiles for one or more synthetic users. The approach is probabilistic: 1. each user is first assigned to a socio-demographic cluster; 1. the cluster determines the probability of owning each appliance; 1. for the owned appliances, the model then samples month, day, number of activations, and 15-minute activation instants.</p>
+<p>The model can also include a base load to account for continuous background consumption which is not attributed to specific appliances included in the model. The base load is then added to the total consumption profile of the user.</p>
+<p>Required inputs include appliance profiles, 15-minute usage probabilities, multi-use probabilities, cluster distribution, appliance ownership probabilities, and monthly activation probabilities.</p>
+</section>
+<section id="probabilistic-workflow" class="level2">
+<h2 class="anchored" data-anchor-id="probabilistic-workflow">Probabilistic Workflow</h2>
+<p>The emulation chain is a sequence of conditional random extractions:</p>
+<ul>
+<li><strong>Cluster assignment</strong>: each user is assigned to a cluster according to the <code>cluster_percentage_normalized</code> distribution.</li>
+<li><strong>Equipment assignment</strong>: for each appliance, the model evaluates the cluster-specific ownership probability. If the appliance is assigned, the number of devices in the same category is also sampled.</li>
+<li><strong>Daily activation matrix</strong>: for each day and appliance, the number of activations is sampled from a distribution that differs between <code>working_day</code> and <code>weekend</code>. This value is multiplied by a monthly flag, allowing seasonality effect in some appliances (e.g.&nbsp;dryers).</li>
+<li><strong>15-minute scheduling</strong>: for each daily activation, the start time is sampled using a probability curve over the 96 timesteps. The curve differs between weekdays and weekends.</li>
+<li><strong>Profile insertion</strong>: depending on the appliance type, the model inserts a standard cycle, a spike, a continuous value, or an on/off sequence.</li>
+<li><strong>Aggregation</strong>: the consumption dataframes of the single appliances are summed up with the base load</li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="load_2.png" class="img-fluid figure-img"></p>
+<figcaption>Load emulator workflow</figcaption>
+</figure>
+</div>
+</section>
+<section id="input-data" class="level2">
+<h2 class="anchored" data-anchor-id="input-data">Input Data</h2>
+<p>The emulator uses the following input files and datasets:</p>
+<ul>
+<li><code>metadata_load_emulator_v2.xlsx</code>: user-cluster metadata and appliance classifications used to organize the emulation process.</li>
+<li><code>df_clusters_distribution</code>: probability of belonging to a specific user cluster.</li>
+<li><code>df_clusters_equipment</code> and <code>df_clusters_equipment_multi</code>: appliance ownership and multi-ownership probabilities by cluster.</li>
+<li><code>df_monthly_usage_probability</code>: monthly activation probabilities, useful for seasonal appliances such as dryers, radiators, or thermal devices.</li>
+<li><code>usage_probability_v2.xlsx</code>: 15-minute appliance usage probabilities, with a distinction between working days and weekends when available.</li>
+<li><code>multi_usage_probability_v2.xlsx</code>: probabilities of multiple daily uses.</li>
+<li><code>appliances_load_profiles_v2.xlsx</code>: characteristic load profiles for different appliances, including 15-minute profiles and statistical profiles.</li>
+<li><code>base_load_profiles_v2.xlsx</code>: base-load profiles.</li>
+<li><code>boiler_profiles_v2.xlsx</code>: thermal profiles for boilers, with thermal load conversion through efficiency. In this emulation, only electric boilers are considered.</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Input</th>
+<th>Operational meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>dict_appliances_load</code></td>
+<td>Consumption profiles or statistics by appliance. For some appliances it contains 15-minute cycles; for others it contains mean and standard deviation.</td>
+</tr>
+<tr class="even">
+<td><code>dict_appliances_load_info</code></td>
+<td>Derived dictionary that classifies each appliance as <code>s_profile</code>, <code>dc_profile</code>, <code>blp_profile</code>, or <code>blnp_profile</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>df_usage_probability_wd</code> / <code>df_usage_probability_we</code></td>
+<td>Activation probability for each 15-minute timestep, differentiated between working days and weekends.</td>
+</tr>
+<tr class="even">
+<td><code>dict_multi_usage_probability</code></td>
+<td>Probability of the number of daily activations: 0, 1, 2, and so on, by appliance and day type.</td>
+</tr>
+<tr class="odd">
+<td><code>df_clusters_distribution</code></td>
+<td>Probabilistic distribution of user clusters.</td>
+</tr>
+<tr class="even">
+<td><code>df_clusters_equipment</code></td>
+<td>Probability of owning each appliance by cluster.</td>
+</tr>
+<tr class="odd">
+<td><code>df_clusters_equipment_multi</code></td>
+<td>Distribution of the number of owned devices by category.</td>
+</tr>
+<tr class="even">
+<td><code>df_monthly_usage_probability</code></td>
+<td>Monthly activation probability, useful for seasonal loads such as dryers or radiators.</td>
+</tr>
+<tr class="odd">
+<td><code>dict_base_load_stats</code></td>
+<td>Mean, standard deviation, lower, and upper statistical profiles for the base load, differentiated between working days and weekends.</td>
+</tr>
+<tr class="even">
+<td><code>dict_boiler_profiles</code></td>
+<td>Statistical profiles of domestic hot water thermal load for boilers, differentiated between working days and weekends.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="profile-classification" class="level2">
+<h2 class="anchored" data-anchor-id="profile-classification">Profile Classification</h2>
+<p>The module distinguishes four appliance families. The classification is derived from the number of rows in the loaded profiles and from internal lists. If a profile has 96 rows, it can be a duty-cycle profile or a base load with pattern; freezer and fridge are forced as with-pattern profiles. If the profile does not have 96 rows, some appliances are treated as base loads without pattern, while the others are treated as spikes.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="load_3.png" class="img-fluid figure-img"></p>
+<figcaption>Load emulator v2 profile types</figcaption>
+</figure>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Category</th>
+<th>Logic</th>
+<th>Typical appliances</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Duty cycle</td>
+<td>Standard 15-minute profile over multiple timesteps. Each activation inserts a non-zero cycle into the dataframe.</td>
+<td><code>washing_machine</code>, <code>dishwasher</code>, <code>dryer</code>, <code>oven</code>, <code>induction_hob</code>, and other usage cycles.</td>
+<td>Consumption concentrated in a time sequence with a predefined shape.</td>
+</tr>
+<tr class="even">
+<td>Spike</td>
+<td>Very short-duration appliance. The model samples the activation instant and an energy value from a normal distribution using mean and standard deviation.</td>
+<td><code>blender</code>, <code>coffee_machine</code>, <code>iron</code>, <code>microwave</code>, and small impulsive loads.</td>
+<td>A single kWh peak in the sampled 15-minute timestep.</td>
+</tr>
+<tr class="odd">
+<td>Base load with pattern</td>
+<td>Always-on or recurrent appliances with alternating on-cycle and off-cycle behaviour. The on-cycle uses a profile, while the off-cycle has random duration.</td>
+<td><code>fridge</code>, <code>freezer</code>.</td>
+<td>On/off sequences reproducing a recurrent pattern.</td>
+</tr>
+<tr class="even">
+<td>Base load without pattern</td>
+<td>Continuous appliances without a specific daily shape. At each timestep, the value is sampled from a normal distribution using mean and standard deviation.</td>
+<td><code>dehumidifier</code>, <code>fan</code>, <code>internet_router</code>, <code>radiator</code>, <code>screen</code>, <code>sound_system</code>, <code>lamp</code>.</td>
+<td>Noisy continuous absorption without activation scheduling.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="appliance-scheduling" class="level2">
+<h2 class="anchored" data-anchor-id="appliance-scheduling">Appliance Scheduling</h2>
+<p>For schedulable appliances, the process starts from the <code>daily_activation_matrix</code>. For each day, it contains <code>activation_flag</code>, <code>number_of_activation</code>, and <code>day_type</code>. If <code>activation_flag</code> is false, the day is skipped. If it is true, the model samples a load profile and a start timestep for each activation using the 15-minute probability curve of the appliance.</p>
+<p>For duty-cycle appliances, after the cycle has been inserted, the probability of already occupied slots is set to zero. This reduces overlaps within the same day. The start time is sampled from the 15-minute distribution, and the non-zero sequence of the profile is then inserted into <code>appliance_consumption_kWh</code>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="load_4.png" class="img-fluid figure-img"></p>
+<figcaption>Duty-cycle appliance scheduling</figcaption>
+</figure>
+</div>
+</section>
+<section id="pure-base-load" class="level2">
+<h2 class="anchored" data-anchor-id="pure-base-load">Pure Base Load</h2>
+<p>The pure base load is not scheduled like an appliance. It is a daily statistical background profile generated directly for each calendar day. For the current <code>day_type</code>, the model reads <code>mean</code> and <code>std</code> from <code>dict_base_load_stats</code>; for each of the 96 timesteps, it samples a value from a normal distribution.</p>
+<p>Negative values are clipped to zero and then converted from Wh to kWh by dividing by 1000. The daily vector of 96 values is written into <code>base_load_consumption_kWh</code>.</p>
+<p>In practice, the pure base load represents residual consumption that is not explicitly attributed to the scheduled appliances: standby loads, small distributed consumption, and the statistical background consumption of the dwelling.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="load_5.png" class="img-fluid figure-img"></p>
+<figcaption>Pure base load example</figcaption>
+</figure>
+</div>
+</section>
+<section id="boiler" class="level2">
+<h2 class="anchored" data-anchor-id="boiler">Boiler</h2>
+<p>The boiler is treated separately from the other appliances. If <code>simulate_boiler=True</code> and the user owns a boiler, a <code>boiler</code> entry is created in the user dictionary.</p>
+<p>The model first samples an efficiency value from a normal distribution centred around 0.97 with a standard deviation of 0.01, rounded to two decimals. It then randomly selects a boiler profile family among the available ones. For each day, it uses the statistical profile consistent with <code>working_day</code> or <code>weekend</code>.</p>
+<p>For each day, a 15-minute thermal load profile is sampled from <code>normal(mean, std)</code>, with negative values clipped to zero. Electric consumption is calculated by dividing the thermal load by the efficiency. If <code>all_boiler_profiles=False</code>, the code restricts the choice to <code>boiler_1</code> and <code>boiler_4</code>, which are indicated in the code comments as the lower average-consumption profiles.</p>
+<!-- ![Boiler example](load_6.png) -->
+</section>
+<section id="emulated-appliances" class="level2">
+<h2 class="anchored" data-anchor-id="emulated-appliances">Emulated Appliances</h2>
+<p>The effective appliance list depends on the columns of the <code>clusters_equipment</code> sheet and on the profiles available in <code>appliances_load_profiles_v2.xlsx</code>. Based on the code and tutorial, the following categories are explicitly managed:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Group</th>
+<th>Appliances / loads</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Base load with pattern</td>
+<td><code>fridge</code>; <code>freezer</code></td>
+</tr>
+<tr class="even">
+<td>Base load without pattern</td>
+<td><code>dehumidifier</code>; <code>fan</code>; <code>internet_router</code>; <code>radiator</code>; <code>screen</code>; <code>sound_system</code>; <code>lamp</code></td>
+</tr>
+<tr class="odd">
+<td>Duty cycle / usage cycles</td>
+<td><code>washing_machine</code>; <code>dishwasher</code>; <code>dryer</code>; <code>induction_hob</code>; other appliances with 96-row 15-minute profiles in the profile file</td>
+</tr>
+<tr class="even">
+<td>Spike / small impulsive loads</td>
+<td><code>blender</code>; <code>coffee_machine</code>; other appliances with mean/std statistics and one-timestep duration</td>
+</tr>
+<tr class="odd">
+<td>Boiler</td>
+<td><code>boiler</code>, with dedicated thermal profiles for <code>working_day</code> and <code>weekend</code></td>
+</tr>
+<tr class="even">
+<td>Lighting</td>
+<td><code>lamp</code>, also managed through a dedicated <code>scheduling_light</code> function that samples average power, standard deviation, and duration in 15-minute timesteps</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="operational-sequence" class="level2">
+<h2 class="anchored" data-anchor-id="operational-sequence">Operational Sequence</h2>
+<p>The main functions called in the domestic load emulator v2.0 tutorial are:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Function / step</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>create_calendar_dfs(start_day, end_day)</code></td>
+<td>Creates <code>calendar_df</code> and <code>calendar_daily</code>, respectively the timestep-level and daily time bases.</td>
+</tr>
+<tr class="even">
+<td><code>import_data_load_emulator_v2()</code></td>
+<td>Imports all v2 emulator inputs from <code>files/energy/input/load_emulator/input_emulator_v2/</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>remove_specific_appliance()</code></td>
+<td>Optional step that sets to zero the assignment probability of a specific appliance, for example <code>induction_hob</code>.</td>
+</tr>
+<tr class="even">
+<td><code>load_emulator_v2()</code></td>
+<td>Creates users, assigns clusters and appliances, schedules profiles, simulates the boiler if required, and aggregates consumption.</td>
+</tr>
+<tr class="odd">
+<td><code>export_csv_emulator_v2()</code></td>
+<td>Exports the <code>stacked_df</code> dataframe with total user profiles.</td>
+</tr>
+<tr class="even">
+<td><code>export_mean_profile_load_emulator_v2()</code></td>
+<td>Optional step that calculates and exports the average aggregated profile for statistical analysis.</td>
+</tr>
+<tr class="odd">
+<td><code>explore_dictionary()</code></td>
+<td>Optional helper function to explore the <code>dict_users_emulator_v2.pkl</code> pickle file.</td>
+</tr>
+<tr class="even">
+<td><code>analyze_results()</code>, <code>plot_average_load_profile()</code>, <code>plot_average_appliance_load_profile()</code></td>
+<td>Optional analysis and visualization functions for user-level and appliance-level results.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="output-structure" class="level2">
+<h2 class="anchored" data-anchor-id="output-structure">Output Structure</h2>
+<p>The main result is <code>dict_users</code>, which contains, for each user, the assigned cluster, equipment, activation matrices, consumption dataframes for each appliance, base load, and aggregated total load.</p>
+<p>In parallel, the emulator generates <code>stacked_df</code>, a dataframe containing the total profile of each user. The <code>export_csv_emulator_v2</code> function saves the total profile as CSV, using a different filename when a specific appliance is emulated.</p>
+<p>The analysis functions can be used to explore the dictionary, extract the consumption dataframe of a single user, plot average working-day and weekend profiles, and evaluate the annual breakdown by appliance.</p>
+<p>The main tutorial outputs are:</p>
+<ul>
+<li><code>dict_users_emulator_v2.pkl</code>: complete dictionary containing users, appliances, profiles, detailed consumption, and assignment information.</li>
+<li><code>emulated_load_profile_v2.csv</code>: dataframe with total profiles for each emulated user.</li>
+<li><code>mean_profile_load_emulator_v2.csv</code>: average profile of the emulated users, optional.</li>
+<li><code>&lt;appliance&gt;_emulated_load_profile_v2.csv</code>: specific output when a single appliance is emulated or analysed, optional.</li>
+<li><code>&lt;appliance&gt;_mean_profile_load_emulator_v2.csv</code>: appliance-specific average profile, optional.</li>
+<li>Diagnostic plots: if <code>show_results</code> is <code>True</code>, plots of profiles, consumption, and appliance/user comparisons are generated.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
