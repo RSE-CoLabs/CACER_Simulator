@@ -247,3 +247,33 @@ tbody tr:nth-child(even) {
         padding-bottom: 1rem;
     }
 }
+
+/* Footer: stessa larghezza del body */
+.nav-footer-center {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  text-align: justify !important;
+  text-align-last: left;
+}
+
+/* Testo del disclaimer */
+.nav-footer-center p {
+  width: 100%;
+  margin: 0;
+  text-align: center !important;
+  text-align-last: center;
+}
+
+/* Aspetto generale del footer */
+.nav-footer {
+  font-size: 0.8rem;
+  color: #666;
+}
+
+/* Consente al contenitore centrale di espandersi */
+.nav-footer .nav-footer-center {
+  flex: 1.2 1 100%;
+  max-width: 1000px;
+  width: 100%;
+}

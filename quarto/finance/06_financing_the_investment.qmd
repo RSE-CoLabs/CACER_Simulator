@@ -1,0 +1,56 @@
+---
+title: "6. Financing the investment"
+output-dir: docs
+---
+
+Debt may finance part of gross initial investment. Debt flows are separate from grants, equity, investment expenditure and OPEX.
+
+**Loan principal**
+
+For new plant $p$, initial principal is a share of gross investment:
+
+$$
+L_p=\delta_p\left|K_{p,m_p^{inv}}\right|,
+\qquad 0\leq\delta_p\leq1,
+$$
+
+where:
+
+- $L_p$ is plant $p$'s initial principal;
+- $\delta_p$ is its debt share;
+- $K_{p,m_p^{inv}}$ is gross nominal investment outflow at disbursement (Section 4.1).
+
+Debt applies to full inflation-adjusted investment before grants. Grants and loan proceeds are independent, separate inflows. Select consistent combined funding assumptions, particularly against total investment needs. Full disbursement coincides with initial investment. Replacements do not automatically trigger additional borrowing.
+
+**Interest rate and repayment schedule**
+
+The loan amortises through fixed payments. Contractual interest $i_a$ is a nominal annual rate, converted proportionally to a monthly rate:
+
+$$
+i_m=\frac{i_a}{12}.
+$$
+
+For $N$ monthly repayments, the positive instalment is:
+
+$$
+A=
+\begin{cases}
+\displaystyle L_p\frac{i_m}{1-(1+i_m)^{-N}},
+& i_m\neq 0, \\[6pt]
+\displaystyle\frac{L_p}{N},
+& i_m=0.
+\end{cases}
+$$
+
+For each instalment, multiply opening principal by the monthly rate to obtain interest. The remainder of the instalment reduces principal. The closing balance becomes the next month’s opening balance. Repayment starts the month after disbursement and fully amortises principal at maturity, subject to rounding.
+
+**Cash-flow treatment**
+
+Disbursement is a positive financing flow. Instalments are negative financing flows comprising interest and principal. Do not count both total instalments and their components.
+
+Debt does not reduce gross investment cash flows. Distinguish investment and operating performance from financing effects in project- and equity-level results. Principal repayments are financing outflows, not further investment. Interest is a financing cost and may be deductible for eligible stakeholder categories (Section 8).
+
+**Financing horizon and interpretation**
+
+If the horizon ends before maturity, consider the outstanding principal. The model does not automatically settle it at the end of the simulation. Attribute proceeds, interest and principal consistently to financing stakeholders under Section 7.
+

@@ -1,0 +1,439 @@
+---
+title: "3. Energy-related economic benefits"
+output-dir: docs
+---
+
+## 3.1. Electricity bill savings from physical self-consumption
+
+Electricity bill savings from physical self-consumption are calculated by comparing electricity expenditure under two reference scenarios:
+
+- **Business as usual (BAU):** grid withdrawals meet electricity demand, without physical self-consumption from the generation plant under assessment.
+- **Plant scenario (PV):** physical self-consumption supplies part of electricity demand, reducing grid withdrawals.
+
+In each interval, BAU withdrawals equal residual grid purchases plus physical self-consumption. The plant scenario uses only residual purchases. For scenario $s$, the monthly electricity bill $B_{s,m}$ is calculated using the applicable retail tariff assumptions and includes energy, power and fixed charges, excise duties and VAT:
+
+$$
+B_{s,m}
+=C_{\mathrm{energy},s,m}
++C_{\mathrm{power},s,m}
++C_{\mathrm{fixed},s,m}
++C_{\mathrm{excise},s,m}
++C_{\mathrm{VAT},s,m}.
+$$
+
+Energy charges depend on grid withdrawals, applicable loss factors and retail prices. Under the selected tariff, prices may be fixed or indexed to a market-price reference plus a supplier spread. Power and fixed charges use their respective tariff bases and are not assumed to fall automatically in proportion to withdrawals. Excise duties and VAT follow the simplified fiscal assumptions and corresponding taxable amounts.
+
+**Calculation of monthly electricity bill savings**
+
+The model subtracts the monthly plant bill from the BAU bill. For individual prosumers, the holder of the plant’s point of delivery (POD) receives the following benefit.
+
+$$
+S_{u,p,m}
+=
+(B_{BAU,m}-B_{PV,m})\,b_{u,m}\,a_{p,m}\,F_m,
+$$
+
+where:
+
+- $S_{u,p,m}$ is the electricity bill saving attributed to participant $u$ in relation to plant $p$ during simulation month $m$;
+- $b_{u,m}$ is the participant membership indicator, equal to one when participant $u$ is a member of the configuration during month $m$ and zero otherwise;
+- $a_{p,m}$ is the plant operating indicator, equal to one when plant $p$ is operational during month $m$ and zero otherwise;
+- $F_m$ is the cumulative general inflation factor defined in Section 2.2.
+
+Both indicators must equal one for the model to credit savings. Physical self-consumption may occur outside membership. The model adjusts the bill difference for general inflation only after applying retail tariffs and the electricity-price scenario.
+
+Savings include the VAT difference between bills. The model does not separately recognise the participant's right to recover input VAT in this calculation. Positive savings are avoided expenditure included as a cash-flow benefit, with no third-party cash receipt.
+
+Physical self-consumption savings differ from virtual shared-energy benefits. CACER membership alone does not reduce billed withdrawals for consumers without physical self-consumption.
+
+## 3.2. Electricity sales through Ritiro Dedicato (RID)
+
+Ritiro Dedicato (RID) revenues value grid injections at the selected scenario's zonal electricity prices. The model excludes Guaranteed Minimum Prices (*Prezzi Minimi Garantiti*, PMG). Its preliminary capacity check is informational and does not affect RID revenues.
+
+Let $E_{\mathrm{inj},p,h}$ denote grid injections by plant $p$ in interval $h$. Where required by the valuation assumptions, apply loss coefficient $\lambda_p$:
+
+$$
+E_{\mathrm{inj},p,h}^{adj}
+=
+E_{\mathrm{inj},p,h}(1+\lambda_p).
+$$
+
+This valuation adjustment leaves the physical balance unchanged. Its applicability and parameters must match the valuation rules.
+
+**Zonal electricity-price scenarios**
+
+Grid injections are valued at hourly zonal electricity prices (PZO) for the simulated market zone. Reference hourly profiles and annual scenario multipliers project prices over the assessment period.
+
+Let $P_{z,h}^{ref}$ denote the reference zonal price in €/MWh, and $\gamma_y$ the scenario multiplier for calendar year $y$. The hourly zonal price for RID is:
+
+$$
+P_{z,h}=
+\frac{P_{z,h}^{ref}\gamma_y}{1000},
+$$
+
+The denominator converts €/MWh to €/kWh. Under Section 2.2, scenario multipliers exclude the general inflation subsequently applied by the Financial Module.
+
+**Calculation of monthly RID revenues**
+
+Injections are valued at hourly zonal prices. Sub-hourly profiles are first aggregated hourly. Gross monthly RID revenue includes the plant operating indicator and cumulative inflation factor.
+
+$$
+R_{p,m}^{RID}
+=
+a_{p,m}F_m
+\sum_{h\in m}
+E_{\mathrm{inj},p,h}^{adj}P_{z,h},
+$$
+
+where:
+
+- $E_{\mathrm{inj},p,h}^{adj}$ is the adjusted electricity injected into the grid by plant $p$ during hour $h$, expressed in kWh;
+- $P_{z,h}$ is the hourly zonal electricity price associated with the selected market scenario, expressed in €/kWh;
+- $a_{p,m}$ is the plant operating indicator, equal to one when plant $p$ is operational during month $m$ and zero otherwise;
+- $F_m$ is the cumulative general inflation factor defined in Section 2.2.
+
+**Allocation of RID revenues**
+
+Participants receive gross RID revenues in proportion to monthly plant ownership shares. Each participant receives their monthly ownership fraction $\beta_{u,p,m}$ of the plant’s gross revenue. Changes in collective ownership can alter this fraction (Section 7).
+
+RID administrative fees are separate from gross sales revenues. Deduct them only once when calculating net flows. RID, TIP and ARERA shared-energy contributions are distinct. Their coexistence does not double count benefits if each is calculated and allocated on its own economic basis.
+
+## 3.3. Incentive tariff for shared energy
+
+The shared-energy incentive tariff (*Tariffa Incentivante Premio*, TIP) is an economic benefit from eligible electricity sharing within a CACER. A premium tariff applies to eligible shared electricity. It depends on capacity, zonal prices, location and the modelled public capital-grant share.
+
+**Identification of eligible plants and shared energy**
+
+The model calculates incentive revenues for generation plants classified as new plants through the corresponding input parameter (`new_plant`). This is a simulation eligibility assumption based on inputs, not an independent verification of all regulatory and administrative requirements. The Energy Module determines eligible electricity and attributes it to eligible plants.
+
+Incentive assessment considers new-plant injections. Eligible energy is allocated by commissioning order, prioritising smaller plants when dates coincide.
+
+Let $E_{\mathrm{shared},p,h}$ denote eligible shared electricity attributed to plant $p$ in hour $h$, in kWh.
+
+**Determination of the incentive tariff**
+
+For plant $p$ and hour $h$, the tariff is:
+
+$$
+T_{p,h}=
+\left[
+\min\left(
+T_p^{max},
+T_p^{base}+\max(0,180-P_{z,h}^{MWh})
+\right)
++F_{zone}
+\right](1-r_p),
+$$
+
+where:
+
+- $T_{p,h}$ is the hourly incentive tariff applicable to plant $p$, expressed in €/MWh;
+- $T_p^{base}$ is the base tariff associated with the plant's capacity class, expressed in €/MWh;
+- $T_p^{max}$ is the maximum value of the combined base and variable tariff components, expressed in €/MWh;
+- $P_{z,h}^{MWh}$ is the hourly zonal electricity price expressed in €/MWh;
+- $F_{zone}$ is the geographical adjustment factor, expressed in €/MWh;
+- $r_p$ is the tariff reduction factor associated with the public capital grant considered for plant $p$.
+
+The variable component uses the positive difference between 180 €/MWh and the hourly zonal price. Cap the combined base and variable components, add the geographical adjustment, then apply the capital-grant reduction.
+
+**Plant capacity classes**
+
+Use installed generation capacity to select the tariff class. Where the same plant has photovoltaic and wind capacity, take the larger of the two values.
+
+Capacity classes and tariff parameters are:
+
+| Plant capacity              | Base tariff (€/MWh) | Maximum combined base and variable tariff (€/MWh) |
+| --------------------------- | -------------------: | -------------------------------------------------: |
+| Below 200 kW                |                   80 |                                                120 |
+| From 200 kW to below 600 kW |                   70 |                                                110 |
+| 600 kW and above            |                   60 |                                                100 |
+
+**Geographical adjustment**
+
+The model assumes that all configurations included in the simulation belong to the same geographical macro-area. The reference province determines the geographical adjustment applied to all generation plants.
+
+| Geographical area | Adjustment (€/MWh) |
+| ----------------- | ------------------: |
+| Northern Italy    |                  10 |
+| Central Italy     |                   4 |
+| Southern Italy    |                   0 |
+
+**Reduction associated with capital grants**
+
+A plant-specific factor reduces the tariff for PNRR capital grants. Let $g_p^{PNRR}$ denote plant $p$'s PNRR grant as a proportion of reference investment expenditure. The reduction factor is:
+
+$$
+r_p=
+\begin{cases}
+\displaystyle\frac{g_p^{PNRR}}{0.40}\,0.50,
+& 0\leq g_p^{PNRR}\leq0.40, \\[6pt]
+1, & g_p^{PNRR}>0.40.
+\end{cases}
+$$
+
+The reduction rises linearly from zero to 50% as the grant rate rises from zero to 40%. Above a 40% grant rate, the model sets the tariff to zero. A missing PNRR grant rate implies zero tariff reduction.
+
+**Incentive duration**
+
+The 20-year period starts in the commissioning month $m_p^{com}$. The first excluded month is $m_p^{exp}=m_p^{com}+240$. The tariff applies over the following interval.
+
+$$
+m_p^{com}\leq m<m_p^{exp}.
+$$
+
+The monthly convention excludes partial months and extensions for temporary suspensions. Actual revenues depend on the simulation horizon, plant operation and eligible shared electricity. Without a CACER configuration, the tariff is zero.
+
+**Calculation of monthly incentive revenues**
+
+Plant $p$'s monthly incentive, before separate surplus treatment, is:
+
+$$
+I_{p,m}^{total}
+=
+\sum_{h\in m}
+E_{\mathrm{shared},p,h}
+\frac{T_{p,h}}{1000}.
+$$
+
+The denominator converts €/MWh to €/kWh, matching eligible shared electricity units. Sum $I_{p,m}^{total}$ over eligible plants to obtain the total monthly incentive $I_m^{total}$ before surplus allocation (Section 3.5).
+
+**Treatment of inflation and electricity-price dynamics**
+
+Multiply the zonal price in €/kWh from Section 3.2 by 1,000 to obtain the hourly price in €/MWh used in the tariff formula. Under Section 2.2, incentive cash flows receive no cumulative general inflation adjustment $F_m$.
+
+## 3.4. ARERA contribution for shared-energy valorisation
+
+The ARERA valorisation contribution is an economic benefit from electricity sharing within a CACER. It values specific network-cost components of shared electricity, separately from TIP and Ritiro Dedicato (RID) revenues. The module distinguishes transmission components applicable to simulated CACERs from additional AUC components.
+
+**Determination of shared electricity for ARERA valorisation**
+
+The Energy Module determines ARERA shared electricity hourly for each configuration. Sub-hourly withdrawals and injections are first aggregated hourly.
+
+The calculation uses configuration participants' withdrawals and injections. Pre-existing plants may contribute, including those excluded from TIP. ARERA shared electricity may therefore differ from TIP-eligible energy (Section 3.3).
+
+Let $E_{\mathrm{prel},c,h}$ and $E_{\mathrm{inj},c,h}$ denote total grid withdrawals and injections within configuration $c$ in hour $h$. ARERA shared electricity is:
+
+$$
+E_{\mathrm{shared},c,h}
+=
+\min\left(
+E_{\mathrm{prel},c,h},
+E_{\mathrm{inj},c,h}
+\right).
+$$
+
+All quantities are in kWh.
+
+**Voltage-specific energy quantities**
+
+For additional AUC components, the model distinguishes low-voltage (*Bassa Tensione*, BT) and medium-voltage (*Media Tensione*, MT) electricity.
+
+Let:
+
+- $E_{\mathrm{prel},c,h}^{BT}$ denote electricity withdrawn from the low-voltage network;
+- $E_{\mathrm{inj},c,h}^{BT}$ denote electricity injected into the low-voltage network;
+- $E_{\mathrm{inj},c,h}^{MT}$ denote electricity injected into the medium-voltage network.
+
+The low-voltage quantity is:
+
+$$
+E_{\mathrm{BT},c,h}
+=
+\min\left(
+E_{\mathrm{prel},c,h}^{BT},
+E_{\mathrm{inj},c,h}^{BT}
+\right).
+$$
+
+The medium-voltage quantity is:
+
+$$
+E_{\mathrm{MT},c,h}
+=
+\min\left(
+E_{\mathrm{prel},c,h},
+E_{\mathrm{inj},c,h}^{MT}
+\right).
+$$
+
+The low-voltage component uses low-voltage withdrawals and injections; the medium-voltage component uses medium-voltage injections and total configuration withdrawals. These quantities are calculated independently for valuation; their sum need not equal total configuration shared electricity.
+
+**Calculation of the ARERA contribution**
+
+Relevant tariffs and adjustment coefficients value the corresponding hourly quantities. For configuration $c$ and hour $h$:
+
+$$
+\begin{aligned}
+V_{c,h}={}&E_{\mathrm{shared},c,h}\,t_{\mathrm{TRAS}}\\
+&+\mathbb{1}_{AUC}\left[
+E_{\mathrm{shared},c,h}\,t_{\mathrm{BTAU}}
++\left(
+E_{\mathrm{BT},c,h}c_{\mathrm{BT}}
++E_{\mathrm{MT},c,h}c_{\mathrm{MT}}
+\right)P_{z,h}
+\right].
+\end{aligned}
+$$
+
+where:
+
+- $V_{c,h}$ is the hourly ARERA contribution attributed to configuration $c$, expressed in euros;
+- $E_{\mathrm{shared},c,h}$ is the total shared electricity considered for ARERA valorisation, expressed in kWh;
+- $t_{\mathrm{TRAS}}$ is the transmission-related unit tariff component, expressed in €/kWh;
+- $t_{\mathrm{BTAU}}$ is the additional unit tariff component considered for AUC configurations, expressed in €/kWh;
+- $E_{\mathrm{BT},c,h}$ and $E_{\mathrm{MT},c,h}$ are the voltage-specific electricity quantities defined above, expressed in kWh;
+- $c_{\mathrm{BT}}$ and $c_{\mathrm{MT}}$ are the dimensionless adjustment coefficients associated with low-voltage and medium-voltage connections, respectively;
+- $P_{z,h}$ is the hourly zonal electricity price expressed in €/kWh;
+- $\mathbb{1}_{AUC}$ is an indicator equal to one for collective self-consumption arrangements (AUC) and zero otherwise.
+
+Configuration inputs specify tariffs and voltage-specific coefficients. Transmission and additional unit tariffs are converted from €/MWh to €/kWh before application.
+
+The transmission term applies to every configuration. Only AUC adds the second tariff component and the zonal value of voltage-specific quantities.
+
+**Monthly aggregation and allocation**
+
+Sum hourly contributions over each month, then sum across the configurations in the simulated perimeter. Section 3.5 allocates the resulting monthly amount $V_m$.
+
+**Treatment of inflation and electricity-price dynamics**
+
+Input tariffs and voltage-specific coefficients remain constant throughout the horizon. The AUC zonal-price component follows Section 3.2. ARERA cash flows receive no cumulative general inflation adjustment $F_m$.
+
+## 3.5. Incentive surplus and distribution of economic benefits
+
+The model splits the total incentive into a surplus and a remainder available for ordinary distribution. Surplus depends on annual shared electricity relative to incentive-assessed grid injections within the simulated CACER perimeter.
+
+**Annual shared-energy ratio**
+
+Let $E_{\mathrm{shared},y}^{TIP}$ denote incentive-assessed shared electricity in calendar year $y$, and $E_{\mathrm{inj},y}^{TIP}$ the corresponding injections by assessed plants. The annual sharing ratio is:
+
+$$
+q_y=
+\frac{E_{\mathrm{shared},y}^{TIP}}
+{E_{\mathrm{inj},y}^{TIP}},
+$$
+
+This requires positive annual injections. Both quantities use the same energy unit and aggregate all configurations in the simulated perimeter.
+
+One annual ratio applies to the whole perimeter. Individual configurations' sharing ratios affect aggregate quantities but are not assessed separately for surplus.
+
+**Determination of the surplus threshold**
+
+The surplus threshold $\theta$ depends on PNRR grants among registered plants. Let $g_p^{PNRR}$ denote plant $p$'s PNRR grant rate, and $g_{\max}^{PNRR}$ the maximum across registered plants. The threshold is:
+
+$$
+\theta=
+\begin{cases}
+0.55, & \text{if } g_{\max}^{PNRR}=0, \\
+0.45, & \text{if } g_{\max}^{PNRR}>0.
+\end{cases}
+$$
+
+One threshold applies across the perimeter: any registered plant with a positive PNRR grant triggers the lower aggregate threshold. The threshold remains uniform even when plant grant rates differ.
+
+**Calculation of the incentive surplus**
+
+Let $I_m^{total}$ denote the pre-surplus incentive in simulation month $m$, aggregated across assessed configurations. For month $m$ in calendar year $y$, surplus $U_m$ is:
+
+$$
+U_m=I_m^{total}\max(0,q_y-\theta).
+$$
+
+Only the share exceeding the threshold becomes surplus. At or below the threshold the entire monthly incentive remains available under the ordinary distribution scheme.
+
+Each calendar year's ratio applies to all its months. The surplus proportion is constant within the year; its monetary value varies with monthly incentives.
+
+The remaining incentive is:
+
+$$
+I_m=I_m^{total}-U_m.
+$$
+
+**Distribution of economic benefits**
+
+Ordinary shared-energy benefits and surplus follow separate allocation rules. Ordinary benefits comprise the post-surplus incentive and ARERA contribution.
+
+Surplus classification redirects incentive without automatically reducing the configuration's total economic benefit. Workbook distribution schemes allocate benefits to users, the CACER or a social-purpose fund.
+
+**Allocation of ordinary shared-energy benefits**
+
+A monthly matrix applies the same allocation shares to the post-surplus incentive and ARERA contribution. Let $\alpha_{u,m}$ denote participant $u$'s share in simulation month $m$. Apply $\alpha_{u,m}$ to both the remaining monthly incentive $I_m$ and the monthly ARERA contribution $V_m$. Shares combine the selected scheme's criteria and percentage weights.
+
+Supported criteria are:
+
+| Allocation criterion      | Distribution methodology                                                   |
+| ------------------------- | -------------------------------------------------------------------------- |
+| Prosumers                 | Equal distribution among active prosumers                                  |
+| Consumers                 | Equal distribution among active consumers                                  |
+| CACER members – fixed    | Equal distribution among all eligible active members                       |
+| CACER members – variable | Distribution proportional to monthly electricity withdrawals from the grid |
+| CACER                     | Share retained by the CACER                                                |
+| Social Fund               | Share allocated to the social-purpose fund                                 |
+
+A scheme may combine criteria; participants may receive benefits under several criteria. Each criterion's weight determines its proportion of the available benefit. Dummy users are excluded from the participant-level allocation matrices.
+
+**Equal allocation criteria**
+
+Divide each criterion’s allocation equally among the eligible active users in that group. Apply this rule separately to prosumers, consumers and the fixed component for CACER members. Membership changes can alter individual shares even with unchanged criterion weights.
+
+**Allocation proportional to electricity withdrawals**
+
+Variable allocation follows eligible participants' monthly grid withdrawals.
+
+Let $E_{\mathrm{prel},u,m}$ denote participant $u$'s monthly grid withdrawals in kWh, and $\mathcal{U}_m$ eligible active participants in month $m$.
+
+The variable coefficient is:
+
+$$
+s_{u,m}^{var}=
+\frac{E_{\mathrm{prel},u,m}}
+{\displaystyle\sum_{v\in\mathcal{U}_m}
+E_{\mathrm{prel},v,m}},
+$$
+
+This requires participant $u$ to belong to $\mathcal{U}_m$ and positive total eligible withdrawals. Inactive members receive zero. Only grid withdrawals enter this coefficient; physical self-consumption is excluded. Equal total consumption can therefore yield different shares when physical self-consumption differs.
+
+**Combination of allocation criteria**
+
+Let $w_j$ denote criterion $j$'s scheme weight as a fraction of unity. Participant $u$'s total share in month $m$ sums weighted coefficients:
+
+$$
+\alpha_{u,m}
+=
+\sum_{j\in\mathcal{J}}w_j s_{u,j,m},
+$$
+
+Here $\mathcal{J}$ contains the scheme's participant criteria and $s_{u,j,m}$ is each criterion's individual coefficient. CACER and social-purpose fund shares directly follow their scheme weights.
+
+Monthly shares must satisfy:
+
+$$
+\sum_{u\in\mathcal{U}_m}\alpha_{u,m}
++\alpha_{CACER,m}
++\alpha_{SF,m}
+=1,
+$$
+
+Here $\alpha_{CACER,m}$ and $\alpha_{SF,m}$ are CACER and social-purpose fund shares, respectively.
+
+Coefficients are zero for criteria without eligible participants or variable allocation without withdrawals. The model checks that the monthly matrix allocates the entire amount.
+
+**Allocation of the incentive surplus**
+
+Surplus uses a separate monthly matrix and workbook distribution scheme. Individual surplus recipients face specific eligibility restrictions.
+
+The model excludes:
+
+- dummy users;
+- participants classified exclusively as producers;
+- industrial participants;
+- commercial participants.
+
+The CACER-user surplus criterion divides its share equally among eligible active participants each month. The scheme may also allocate surplus to the CACER or social-purpose fund.
+
+The surplus scheme multiplies the monthly surplus by each eligible recipient’s own share. Reconcile participant, CACER and social-purpose fund shares separately from the ordinary matrix. Together they must sum to one each month.
+
+**Financial treatment of distributed benefits**
+
+Each participant receives the sum of their allocated ordinary incentive, ARERA contribution and incentive surplus. Sales revenues and physical self-consumption savings are separate (Sections 3.1 and 3.2). CACER benefits received and redistribution flows are recorded separately to identify retained amounts.
+
+Internal transfers redistribute benefits. Aggregate inflows and outflows consistently within the selected perimeter to avoid double counting.

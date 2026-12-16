@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>8. Economic results and taxation – RSE CoLabs - CACER Simulator</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-4b3e19664d3877062edb9e848b986de9.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-fixed fullcontent quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../images/favicon.png" alt="RSE CoLabs" class="navbar-logo light-content">
+    <img src="../images/favicon.png" alt="RSE CoLabs" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">RSE CoLabs - CACER Simulator</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Library</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../user_guide.html"> 
+<span class="menu-text">User Guide</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../examples/examples.html"> 
+<span class="menu-text">Examples</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+    <a href="https://github.com" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">8. Economic results and taxation</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="economic-benefits-and-taxable-income" class="level2">
+<h2 class="anchored" data-anchor-id="economic-benefits-and-taxable-income">8.1. Economic benefits and taxable income</h2>
+<p>The model includes bill savings in economic benefits but excludes them from taxable revenues for all categories. This includes industrial and commercial prosumers and condominium savings distributed in an AUC.</p>
+<p>For business users, this represents a simplifying assumption. A reduction in electricity purchases may reduce deductible operating expenses and consequently increase taxable income. The model does not explicitly account for this indirect fiscal effect.</p>
+<p><strong>Model-specific operating and taxable results</strong></p>
+<p>Conventional intermediate results support simplified tax assessment. Let <span class="math inline">\(R_m^{tax}\)</span> denote the revenues considered in the calculation of the model-specific operating result and <span class="math inline">\(O_m\leq0\)</span> operating expenditure. The model operating result before depreciation, interest and tax is:</p>
+<p><span class="math display">\[
+EBITDA_m^{model}=R_m^{tax}+O_m.
+\]</span></p>
+<p>Where depreciation and interest are deductible, the corresponding model-specific results are calculated as follows.</p>
+<p><span class="math display">\[
+EBIT_m^{model}=EBITDA_m^{model}+D_m,
+\]</span></p>
+<p><span class="math display">\[
+EBT_m^{model}=EBIT_m^{model}+J_m,
+\]</span></p>
+<p>Here <span class="math inline">\(D_m\)</span> denotes net depreciation and <span class="math inline">\(J_m\leq0\)</span> denotes loan interest expenses. All components enter the calculation with their respective accounting signs, consistently with the sign convention described in Section 2.1.</p>
+<p>The revenues used to calculate these intermediate results may differ from those included in the applicable taxable base, depending on the user category and configuration. These measures cannot establish statutory earnings or the full economic benefit of an investment. Depreciation is a non-cash charge. Interest is a financing cost, while principal repayment reduces outstanding debt.</p>
+<p><strong>Simplified tax calculation</strong></p>
+<p>Taxes are assessed by calendar year, then allocated monthly. Offset positive and negative monthly results within each calendar year before applying the rate.</p>
+<p>Let <span class="math inline">\(\mathcal{M}_y\)</span> contain simulation months in calendar year <span class="math inline">\(y\)</span>, and <span class="math inline">\(B_{k,m}\)</span> denote tax <span class="math inline">\(k\)</span>’s monthly base amount. The annual taxable base is:</p>
+<p><span class="math display">\[
+B_{k,y}^{tax}
+=
+\max\left(0,\sum_{m\in\mathcal{M}_y} B_{k,m}\right).
+\]</span></p>
+<p>Annual liability is:</p>
+<p><span class="math display">\[
+Tax_{k,y}=\tau_k B_{k,y}^{tax},
+\]</span></p>
+<p>Here <span class="math inline">\(\tau_k\)</span> is the tax rate as a proportion. A non-positive annual result gives zero liability. Losses do not transfer between years.</p>
+<p><strong>Monthly allocation of tax liabilities</strong></p>
+<p>Annual liability is divided equally among simulated months in that year. Let <span class="math inline">\(N_y=|\mathcal{M}_y|\)</span> denote simulated months in calendar year <span class="math inline">\(y\)</span>. Monthly tax cash flow is:</p>
+<p><span class="math display">\[
+CF_{k,m}^{tax}
+=
+-\frac{Tax_{k,y}}{N_y},
+\qquad m\in\mathcal{M}_y.
+\]</span></p>
+<p>A full year has twelve allocations. For partial years, use only the months within the horizon. Sum the monthly outflows for all applicable taxes. This allocation omits statutory deadlines, advance payments and balancing payments.</p>
+<p>Category and configuration determine tax bases, deductions and rates as described below.</p>
+<p><strong>Treatment of Value Added Tax (VAT)</strong></p>
+<p>Electricity bills apply the category VAT rate from <code>mercato.yml</code> to the subtotal including excise duty. Consequently, bill savings include the change in VAT.</p>
+<p>For CAPEX and OPEX, the model uses costs as entered. State whether these inputs include VAT. The model does not calculate VAT deductions, credits, liabilities or settlement dates separately.</p>
+<p><strong>Consistency with economic and financial flows</strong></p>
+<p>Non-taxable benefits remain economic benefits. For internal transfers, consider the recipient and transaction separately without counting the same benefit twice in aggregate results.</p>
+</section>
+<section id="fiscal-assumptions-by-user-category" class="level2">
+<h2 class="anchored" data-anchor-id="fiscal-assumptions-by-user-category">8.2. Fiscal assumptions by user category</h2>
+<p>The four user categories simplify income taxation for economic comparisons. They do not cover every legal form or Italian tax regime.</p>
+<p><strong>Tax rate parameterisation</strong></p>
+<p>The reference tax rates for IRPEF, IRES and IRAP are retrieved from the <code>Taxes</code> worksheet of the financial input workbook (<code>inputs_FM.xlsx</code>). The input worksheet associates each tax with a reference rate and a set of Boolean applicability indicators (<code>TRUE</code> or <code>FALSE</code>), one for each user category. Each category tax rate equals the reference rate multiplied by its applicability indicator.</p>
+<p>Let <span class="math inline">\(\tau_k^{ref}\)</span> denote tax <span class="math inline">\(k\)</span>’s reference rate and <span class="math inline">\(a_{k,c}\)</span> the applicability indicator for tax <span class="math inline">\(k\)</span> and category <span class="math inline">\(c\)</span>. Use one for <code>TRUE</code> and zero for <code>FALSE</code>. The applicable rate is</p>
+<p><span class="math display">\[
+\tau_{k,c}=\tau_k^{ref}\,a_{k,c}.
+\]</span></p>
+<p>The table reports the reference inputs. Rates are editable, but changing a flag cannot activate a tax absent from the category’s calculation logic. The Financial Module determines which revenues and deductions enter each base.</p>
+<p>For Public users, the model explicitly sets the total tax liability equal to zero, independently of the tax rates specified in the input workbook. Separate parameters govern CACER taxation below. Verify applicability separately for the specific taxpayer, entity and transaction.</p>
+<p><strong>Fiscal assumptions</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 28%">
+<col style="width: 6%">
+<col style="width: 18%">
+<col style="width: 29%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Fiscal treatment</th>
+<th>Residential</th>
+<th>Public</th>
+<th>Industrial</th>
+<th>Commercial</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Income-tax regime assumed</td>
+<td>IRPEF</td>
+<td>No income tax on modelled flows</td>
+<td>IRES and IRAP</td>
+<td>IRPEF</td>
+</tr>
+<tr class="even">
+<td>Tax rates under the reference input configuration</td>
+<td>IRPEF 23%</td>
+<td>0%</td>
+<td>IRES 24%; IRAP 3.9%</td>
+<td>IRPEF 23%</td>
+</tr>
+<tr class="odd">
+<td>RID electricity-sale revenues</td>
+<td>Taxable</td>
+<td>Not taxed</td>
+<td>Taxable</td>
+<td>Included in taxable revenues</td>
+</tr>
+<tr class="even">
+<td>Shared-energy incentive (TIP)</td>
+<td>Not taxed</td>
+<td>Not taxed</td>
+<td>Taxable</td>
+<td>Included in taxable revenues</td>
+</tr>
+<tr class="odd">
+<td>ARERA valorisation contribution</td>
+<td>Not taxed</td>
+<td>Not taxed</td>
+<td>Taxable</td>
+<td>Included in taxable revenues</td>
+</tr>
+<tr class="even">
+<td>Deductible loan interest</td>
+<td>No</td>
+<td>No</td>
+<td>Yes, for IRES</td>
+<td>Yes</td>
+</tr>
+<tr class="odd">
+<td>Deductible depreciation</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td>Deductible operating expenditure</td>
+<td>No</td>
+<td>No</td>
+<td>Yes, for IRES and IRAP under the model assumptions</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<p>As a simplifying assumption, the model includes TIP and ARERA valorisation contributions in taxable revenues for Industrial and Commercial users. It does not assess how the recipient’s legal status, contractual arrangements or specific tax regime affect the fiscal treatment of each payment. Apply Section 8.1 separately to each tax and category. Industrial IRES and IRAP use different bases.</p>
+<p>For partial calendar years, only the months included in the simulation horizon contribute to the determination of the taxable base. No annualisation of the corresponding revenues or expenses is performed.</p>
+<p><strong>Scope and limitations</strong></p>
+<p>Tax estimates exclude progressive brackets, personal allowances, special regimes and other income. Verify the actual treatment for the entity and transaction concerned.</p>
+</section>
+<section id="residential-users" class="level2">
+<h2 class="anchored" data-anchor-id="residential-users">8.3. Residential users</h2>
+<p>For Residential participants, the Financial Module adopts a simplified personal income tax (IRPEF) treatment applied exclusively to gross electricity-sale revenues generated under the RID mechanism and attributed to the participant. Workbook parameterisation follows Section 8.2; the reference rate is 23%.</p>
+<p><strong>Determination of the taxable base</strong></p>
+<p>The model determines the monthly taxable revenues of each Residential participant by aggregating the RID revenues recorded in the individual generation plant worksheets included in the participant’s financial workbook.</p>
+<p>Let <span class="math inline">\(\mathcal{P}_u\)</span> contain registered plants with worksheets in participant <span class="math inline">\(u\)</span>’s workbook. Monthly IRPEF revenue is:</p>
+<p><span class="math display">\[
+B_{u,m}^{IRPEF}
+=
+\sum_{p\in\mathcal{P}_u}R_{u,p,m}^{RID},
+\]</span></p>
+<p>Here <span class="math inline">\(R_{u,p,m}^{RID}\)</span> is participant <span class="math inline">\(u\)</span>’s gross RID revenue from plant <span class="math inline">\(p\)</span> in month <span class="math inline">\(m\)</span>.</p>
+<p>Excluded benefits are:</p>
+<ul>
+<li>electricity bill savings arising from physical self-consumption</li>
+<li>shared-energy incentives (TIP)</li>
+<li>ARERA valorisation contributions</li>
+</ul>
+<p>They remain financial and economic benefits where applicable.</p>
+<p><strong>Annual IRPEF calculation</strong></p>
+<p>Under Section 8.1, annual IRPEF is:</p>
+<p><span class="math display">\[
+Tax_{u,y}^{IRPEF}
+=
+\tau_{IRPEF,res}
+\max\left(
+0,
+\sum_{m\in\mathcal{M}_y}B_{u,m}^{IRPEF}
+\right),
+\]</span></p>
+<p>Here <span class="math inline">\(\tau_{IRPEF,res}\)</span> is the Residential rate. Annual tax is divided equally among simulated months of that year as negative cash flow.</p>
+<p><strong>Deductibility and financial treatment</strong></p>
+<p>The model assumes that operating expenditure, depreciation and loan interest are not deductible from the gross RID taxable base for Residential participants. Operating expenditure and debt-service payments remain relevant financial outflows in the investment assessment. Depreciation is a non-cash accounting charge and does not generate an additional financial outflow.</p>
+</section>
+<section id="public-users" class="level2">
+<h2 class="anchored" data-anchor-id="public-users">8.4. Public users</h2>
+<p>Public participants incur no income tax on modelled flows. This treatment is a simplified modelling assumption and must not be interpreted as a general exemption from taxation for all public entities, activities or transactions.</p>
+<p><strong>Income-tax treatment</strong></p>
+<p>RID, TIP and ARERA are benefits without income-tax charges. Self-consumption savings are avoided expenditure, not taxable revenues. The module sets both annual tax and monthly tax cash flows to zero, regardless of the workbook rates.</p>
+<p><strong>Economic and financial treatment</strong></p>
+<p>Zero income tax leaves benefit and obligation recognition unchanged. Investment, OPEX and debt service follow their respective cash-flow conventions. Depreciation is a non-cash accounting charge and does not generate an additional cash outflow. Under the simplified Public treatment, depreciation and financing interest do not produce income-tax deductions or associated tax benefits.</p>
+<p>Where EBITDA, EBIT and EBT are reported for Public participants, they are model-specific descriptive indicators rather than intermediate steps required for income-tax calculation.</p>
+<p>The Public category does not distinguish legal forms, institutional arrangements or taxable activities. Verify its applicability to the specific entity.</p>
+</section>
+<section id="industrial-users" class="level2">
+<h2 class="anchored" data-anchor-id="industrial-users">8.5. Industrial users</h2>
+<p>Industrial taxation simplifies IRES at 24% and IRAP at 3.9%. Model-taxable revenues include RID, TIP and ARERA. Physical self-consumption savings are non-taxable avoided expenditure. The fiscal treatment adopted for Industrial participants is a modelling simplification and does not represent a complete determination of corporate taxable income under Italian tax law.</p>
+<p><strong>Model-specific taxable results</strong></p>
+<p>For each Industrial participant, the model calculates EBITDA, EBIT and EBT according to Section 8.1. Taxable revenues, operating expenditure, net depreciation and loan interest expenses are summed algebraically using their respective signs.</p>
+<p><strong>Annual IRES and IRAP assessment</strong></p>
+<p>Each Industrial participant is taxed separately by calendar year. Let <span class="math inline">\(M_y\)</span> contain simulated months in calendar year <span class="math inline">\(y\)</span>. The approximate annual IRES base is:</p>
+<p><span class="math display">\[
+B_{u,y}^{IRES}=\sum_{m\in M_y}EBT_{u,m}^{model}.
+\]</span></p>
+<p>The annual IRES charge is:</p>
+<p><span class="math display">\[
+T_{u,y}^{IRES}=-0.24\max(0,B_{u,y}^{IRES}).
+\]</span></p>
+<p>The approximate annual IRAP base is:</p>
+<p><span class="math display">\[
+B_{u,y}^{IRAP}=\sum_{m\in M_y}EBIT_{u,m}^{model}.
+\]</span></p>
+<p>The annual IRAP charge is:</p>
+<p><span class="math display">\[
+T_{u,y}^{IRAP}=-0.039\max(0,B_{u,y}^{IRAP}).
+\]</span></p>
+<p>Add both charges to obtain the annual industrial tax outflow. The annual taxable bases are aggregated before applying the positive-base restriction. Positive and negative monthly results may therefore offset one another within the same calendar year for each respective tax. Losses are not carried forward between years.</p>
+<p><strong>Deductibility assumptions</strong></p>
+<p>Depreciation is treated as deductible in the model’s IRES and IRAP calculations through the relevant operating-result measures.</p>
+<p>Loan interest is assumed to be fully deductible for IRES purposes and is not deducted in the model’s IRAP calculation. The full deductibility of loan interest for IRES is assumed without separately calculating the fiscal gross operating result (<em>Risultato Operativo Lordo</em>, ROL) or applying all statutory deductibility restrictions.</p>
+<p>Using the model-specific EBIT as an approximation of the IRAP taxable base is likewise a simplification. Depreciation and grant accounting follow Section 4.3 without duplicating financial transactions.</p>
+<p><strong>Monthly allocation of annual taxes</strong></p>
+<p>Annual IRES and IRAP are spread uniformly over included calendar-year months (Section 8.1). Let <span class="math inline">\(n_y=|M_y|\)</span>. Monthly tax cash flow is:</p>
+<p><span class="math display">\[
+CF_{u,m}^{tax}=\frac{T_{u,y}^{IRES}+T_{u,y}^{IRAP}}{n_y}, \qquad m\in M_y.
+\]</span></p>
+<p>For a complete calendar year, <span class="math inline">\(n_y=12\)</span>. Section 8.1 explains how lower deductible electricity purchases can affect actual taxable income. The model omits that effect, tax credits and other corporate tax adjustments.</p>
+</section>
+<section id="commercial-users" class="level2">
+<h2 class="anchored" data-anchor-id="commercial-users">8.6. Commercial users</h2>
+<p>Commercial taxation uses flat IRPEF at 23%. Model-taxable revenues include RID, TIP and ARERA. Physical self-consumption savings are non-taxable avoided expenditure. The simplified treatment applies uniformly to all participants classified as Commercial, irrespective of their legal form or actual fiscal regime.</p>
+<p><strong>Model-specific taxable result</strong></p>
+<p>Let <span class="math inline">\(R_{u,m}^{tax}\)</span> denote Commercial participant <span class="math inline">\(u\)</span>’s taxable revenue in month <span class="math inline">\(m\)</span>, <span class="math inline">\(O_{u,m}\leq0\)</span> operating expenditure, <span class="math inline">\(D_{u,m}\)</span> net depreciation and <span class="math inline">\(J_{u,m}\leq0\)</span> loan interest expenses. Consistently with the sign convention described in Section 8.1, the model taxable result is calculated as follows.</p>
+<p><span class="math display">\[
+EBT_{u,m}^{model}=R_{u,m}^{tax}+O_{u,m}+D_{u,m}+J_{u,m}.
+\]</span></p>
+<p>This measure is a simplified representation of taxable income and does not necessarily coincide with the participant’s taxable income under applicable legislation.</p>
+<p><strong>Annual tax calculation</strong></p>
+<p>For calendar year <span class="math inline">\(y\)</span>, let <span class="math inline">\(M_y\)</span> contain simulated months. The annual Commercial base is:</p>
+<p><span class="math display">\[
+B_{u,y}^{comm}=\sum_{m\in M_y}EBT_{u,m}^{model}.
+\]</span></p>
+<p>Annual simplified IRPEF is:</p>
+<p><span class="math display">\[
+T_{u,y}^{comm}=-0.23\max(0,B_{u,y}^{comm}).
+\]</span></p>
+<p>The taxable result is aggregated annually before applying the positive-base restriction. Positive and negative monthly taxable results may therefore offset one another within the same calendar year.</p>
+<p><strong>Deductibility assumptions</strong></p>
+<p>OPEX, net depreciation and interest reduce the model taxable result. Non-cash depreciation affects tax without creating another outflow. Loan interest is treated as a deductible financing expense, while repayment of loan principal is not deducted from the taxable base. Depreciation and grants follow Section 4.3 without duplicating financial transactions.</p>
+<p><strong>Monthly allocation of annual taxes</strong></p>
+<p>Apply the general monthly allocation in Section 8.1. The sum of monthly tax outflows equals the signed annual charge.</p>
+<p><strong>Scope and limitations</strong></p>
+<p>All Commercial participants use the same simplified IRPEF treatment. The calculation does not distinguish sole proprietorships, partnerships and companies. It excludes separate IRES and IRAP charges.</p>
+</section>
+<section id="taxation-of-the-cacer-configuration" class="level2">
+<h2 class="anchored" data-anchor-id="taxation-of-the-cacer-configuration">8.7. Taxation of the CACER configuration</h2>
+<p>Configuration tax is calculated separately from participant tax. Individual and configuration economic flows are distinct.</p>
+<p><strong>Tax rate parameterisation</strong></p>
+<p>The applicable tax rates are retrieved from dedicated named ranges in the <code>Taxes</code> worksheet of the financial input workbook (<code>inputs_FM.xlsx</code>).</p>
+<p>Reference assumptions are:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Tax parameter</th>
+<th style="text-align: right;">CER</th>
+<th style="text-align: right;">AUC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IRES</td>
+<td style="text-align: right;">24%</td>
+<td style="text-align: right;">0%</td>
+</tr>
+<tr class="even">
+<td>IRPEF</td>
+<td style="text-align: right;">0%</td>
+<td style="text-align: right;">23%</td>
+</tr>
+<tr class="odd">
+<td>IRAP</td>
+<td style="text-align: right;">Not applied</td>
+<td style="text-align: right;">Not applied</td>
+</tr>
+</tbody>
+</table>
+<p>For CER configurations, the applicable rates are retrieved from the named ranges <code>active_cacer_ires</code> and <code>active_cacer_irpef</code>. For AUC configurations, these parameters are replaced by the corresponding values retrieved from <code>active_auc_ires</code> and <code>active_auc_irpef</code>. The reference CER input configuration applies the same IRES rate across all legal forms represented in the financial input workbook, without explicitly modelling preferential tax regimes or entity-specific exemptions.</p>
+<p><strong>Determination of the taxable base</strong></p>
+<p>For CER and AUC configurations, the taxable base is determined exclusively from gross RID electricity-sale revenues recorded in the generation plant worksheets of the configuration’s financial workbook.</p>
+<p>Let <span class="math inline">\(\mathcal{P}_{CACER}\)</span> contain registered plants with configuration workbook worksheets. The monthly base amount is:</p>
+<p><span class="math display">\[
+B_{CACER,m}
+=
+\sum_{p\in\mathcal{P}_{CACER}}
+R_{CACER,p,m}^{RID},
+\]</span></p>
+<p>Here <span class="math inline">\(R_{CACER,p,m}^{RID}\)</span> is configuration RID from plant <span class="math inline">\(p\)</span> in month <span class="math inline">\(m\)</span>.</p>
+<p>Incentives and ARERA are excluded. Although the model calculates EBITDA, EBIT and EBT for the configuration, the EBT is not used as the taxable base for CER and AUC configurations. Consequently, operating expenditure, depreciation and financing interest do not reduce the RID taxable base under this modelling convention.</p>
+<p><strong>Annual tax calculation</strong></p>
+<p>Under Section 8.1, the annual base is:</p>
+<p><span class="math display">\[
+B_{CACER,y}^{tax}
+=
+\max\left(
+0,
+\sum_{m\in\mathcal{M}_y}B_{CACER,m}
+\right).
+\]</span></p>
+<p>Apply the configuration’s IRES and IRPEF rates separately to that common base. Divide their combined liability equally across simulated months of the calendar year.</p>
+<p><strong>Treatment of individual self-consumption at a distance (AID)</strong></p>
+<p>For AID configurations, the Financial Module retains the model-specific earnings before tax (EBT) as the basis for the configuration-level tax calculation. The annual base is:</p>
+<p><span class="math display">\[
+B_{CACER,y}^{tax}
+=
+\max\left(
+0,
+\sum_{m\in\mathcal{M}_y}EBT_{CACER,m}^{model}
+\right).
+\]</span></p>
+<p>Operating expenditure, depreciation and financing interest, where applicable, therefore contribute to the determination of the taxable base through the calculation of EBT. The applicable tax rates are retrieved from the named ranges <code>active_cacer_ires</code> and <code>active_cacer_irpef</code>, which correspond to an IRES rate of 24% and an IRPEF rate of 0% under the reference input configuration. Tax depends on flows actually assigned to the configuration account.</p>
+<p>This treatment reflects the computational structure adopted by the Financial Module and does not imply that an AID configuration constitutes a separate legal or taxable entity.</p>
+<p><strong>Scope and limitations</strong></p>
+<p>The CER calculation does not distinguish commercial from non-commercial entities. The AUC rate is a uniform assumption. Neither calculation determines whether the configuration or its members legally own the income. Results depend on the simulated revenue allocation and workbook rates.</p>
+</section>
+<section id="after-tax-economic-results" class="level2">
+<h2 class="anchored" data-anchor-id="after-tax-economic-results">8.8. After-tax economic results</h2>
+<p>Accounting charges can change taxes without generating a payment. Start from the transactions and allocated benefits when reconciling the after-tax result with cash flow.</p>
+<p><strong>Reconciliation with financial cash flows</strong></p>
+<p>Include each benefit and actual or conventionally allocated outflow once. In particular:</p>
+<ul>
+<li>Non-taxable benefits remain financial benefits where applicable.</li>
+<li>Depreciation affects eligible tax bases without another outflow.</li>
+<li>OPEX enters cash flows and eligible tax results without double counting.</li>
+<li>Interest affects eligible tax bases and enters debt service without another cash deduction.</li>
+<li>Principal affects cash flow, not the tax base.</li>
+<li>Annual tax enters monthly flows under Section 8.1.</li>
+</ul>
+<p>Section 9 constructs net flows and performance indicators.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

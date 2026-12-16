@@ -20,4 +20,3 @@ The CACER Simulator is designed by RSE (Ricerca sul Sistema Energetico) in colla
 - **Configuration behaviour**: user, plant, configuration, stakeholder, CACER, and overall project perspectives.
 
 ![CACER Simulator general structure](images/user_guide_1.png)
-    

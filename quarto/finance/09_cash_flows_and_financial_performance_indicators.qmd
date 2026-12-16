@@ -1,0 +1,234 @@
+
+---
+title: "9. Cash flows and financial performance indicators  "
+output-dir: docs
+---
+
+## 9.1. Monthly net cash flow
+
+Each participant's monthly balance combines investment, grants, financing, OPEX, benefits and income tax. The participant-level cash-flow assessment adopts a financing-inclusive perspective: initial loan disbursements and subsequent debt-service payments are both represented, avoiding the double counting of debt-financed investment expenditure.
+
+**Monthly cash-flow components**
+
+Participant $u$'s flows cover the full monthly horizon ($m=1,\ldots,M$) under Section 2.3. Participant $u$'s net flow in simulation month $m$ is:
+
+$$
+CF_{u,m}=K_{u,m}+G_{u,m}+L_{u,m}+O_{u,m}+R_{u,m}+CF_{u,m}^{tax}-A_{u,m}.
+$$
+
+Assign each transaction or benefit to its simulation month. All first-month amounts enter at their undiscounted value.
+
+The components are:
+
+- $K_{u,m}\leq0$: participant gross initial and replacement investment expenditure, including applicable CER establishment costs and entry fees.
+- $G_{u,m}\geq0$: attributed capital grants.
+- $L_{u,m}\geq0$: attributed loan proceeds.
+- $O_{u,m}\leq0$: plant and configuration OPEX.
+- $R_{u,m}\geq0$: revenues and monetary-equivalent benefits, including RID, incentives, ARERA and applicable bill savings.
+- $CF_{u,m}^{tax}\leq0$: monthly annual-tax allocation under Section 8.
+- $A_{u,m}\geq0$: monthly principal-and-interest instalments.
+
+Signs follow Section 2.
+
+**Investment expenditure, grants and financing**
+
+Gross investment expenditure is recorded as a negative cash flow without deducting the financed portion. Capital grants and loan disbursements are recorded separately as positive cash flows in their respective periods. Instalments follow Section 6, starting the month after disbursement. Record each financing transaction once. Proceeds are not taxable operating revenues.
+
+**Operating benefits and expenditure**
+
+OPEX and benefits follow Section 7 allocation. Electricity bill savings are included as avoided expenditure and must not be counted again as separate cash receipts when the assessment already reflects the corresponding reduction in electricity expenditure.
+
+Internal transfers between the CACER configuration and its participants must not create additional economic benefits when results are aggregated at configuration level.
+
+**Cumulative cash flow**
+
+Participant $u$'s cumulative undiscounted balance in simulation month $m$ sums flows through month $m$:
+
+$$
+C_{u,m}=\sum_{j=1}^{m}CF_{u,j},
+\qquad m=1,\ldots,M.
+$$
+
+A positive cumulative cash flow indicates that the total financial inflows and monetary-equivalent benefits accumulated since the beginning of the simulation exceed the corresponding financial outflows, without accounting for the time value of money. It tracks the participant's net financial balance over assessment.
+
+## 9.2. Net Present Value (NPV)
+
+NPV values participant cash flows at a common date. It uses Section 9.1 flows, including investment, grants, financing, OPEX, benefits and tax. Because the selected cash-flow definition includes loan disbursements and debt-service payments, the resulting NPV represents the participant's financial position after financing. It must not be interpreted as an unlevered project NPV.
+
+**Discount rate and monthly discount factors**
+
+The annual nominal rate $d_{c(u)}$ follows participant category (Section 2.3). Workbook categories are domestico, commerciale, pubblico, industriale, ESCo and CACER.
+
+The ESCo financing scheme is only partially implemented. Although the model represents investment allocation and ownership transfer, PPA payments, incentive allocation and the complete financial and fiscal assessment of the ESCo are not fully implemented. ESCo/PPA scenarios should therefore be excluded from comprehensive financial assessments using the current model version.
+
+Use the monthly factor in Section 2.3. The first month has a factor of one.
+
+**NPV calculation**
+
+Let $CF_{u,m}$ denote participant $u$'s monthly net flow under Section 9.1. Participant $u$'s discounted flow in simulation month $m$ is:
+
+$$
+DCF_{u,m}=CF_{u,m}\,DF_{u,m}.
+$$
+
+NPV sums all monthly discounted flows:
+
+$$
+NPV_u=\sum_{m=1}^{M}DCF_{u,m}
+=\sum_{m=1}^{M}CF_{u,m}\,DF_{u,m}.
+$$
+
+Investment, grants, financing, OPEX, benefits and taxes retain their timing. All first-month transactions enter NPV undiscounted.
+
+**Interpretation**
+
+A positive NPV indicates that the present value of the participant's net financial cash flows is positive under the assumed economic conditions, financing structure, tax treatment and discount rate. Negative NPV means a negative discounted balance.
+
+The resulting NPV is sensitive to investment costs, capital grants, financing arrangements, electricity-price scenarios, incentive revenues, operating expenditure, income taxes and the timing of the corresponding cash flows. The NPV should therefore be interpreted as a scenario-dependent financial assessment rather than a guaranteed investment return.
+
+**Consistency and limitations**
+
+One participant cash-flow definition applies throughout. The aggregate output **“Somma dei VAN individuali (tassi per categoria)”** sums individual NPVs at category rates. It need not equal a project valuation at a common rate or the net benefit of the CER. Internal transfers may cancel before discounting but still affect this sum.
+
+## 9.3. Internal Rate of Return (IRR)
+
+IRR is the rate making a net cash-flow sequence's present value zero. The module aggregates Section 9.1 monthly participant flows annually for IRR. Since these cash flows include loan disbursements and debt-service payments, the resulting indicator reflects the participant's financial return after financing.
+
+**Annual cash-flow aggregation**
+
+Let $CF_{u,m}$ denote participant $u$'s net flow in simulation month $m$, and $\mathcal{M}_y$ simulated months in calendar year $y$. Annual net flow is:
+
+$$
+CF_{u,y}^{annual}
+=
+\sum_{m\in\mathcal{M}_y}CF_{u,m},
+\qquad y=1,\ldots,Y,
+$$
+
+Here $Y$ counts calendar years in chronological order. Annual flows include all assigned investment, grants, financing, OPEX, benefits and taxes. Monthly aggregation is undiscounted.
+
+**Annual IRR calculation**
+
+Participant $u$'s annual return $IRR_u$ solves:
+
+$$
+\sum_{y=1}^{Y}
+\frac{CF_{u,y}^{annual}}{(1+IRR_u)^{y-1}}
+=0.
+$$
+
+The first year’s net flow enters the calculation undiscounted. Later observations are equally spaced at annual intervals. The module uses the `irr()` function of `numpy_financial` to calculate an annual rate.
+
+**Temporal aggregation assumption**
+
+Combining investment, grants, loan proceeds and operating flows within the same year removes differences in monthly timing. Moving a large payment within a year can therefore change NPV while leaving annual IRR unchanged.
+
+**Interpretation**
+
+Read IRR alongside the monetary value reported by NPV. Use consistent cash-flow definitions, financing perspectives and annual aggregation when comparing scenarios.
+
+**Existence and numerical limitations**
+
+An IRR may not exist for every annual cash-flow sequence. In particular, the calculation requires at least one positive and one negative annual net cash flow. The annual aggregation of monthly cash flows may eliminate changes of sign occurring within individual years, potentially affecting the existence of an identifiable IRR.
+
+Cash-flow sequences characterised by multiple changes of sign may admit more than one economically admissible solution. A solution is economically admissible only if the annual return exceeds −100%.
+
+The Financial Module relies on the numerical solution returned by the underlying financial library. No additional procedure is implemented to identify and assess multiple economically admissible solutions. Interpret non-conventional cash-flow patterns cautiously.
+
+**Consistency with the financial assessment**
+
+NPV preserves monthly timing while IRR uses annual net flows. The reported IRR may therefore differ from the annual rate that sets monthly NPV to zero.
+
+## 9.4. Discounted Payback Period (DPP)
+
+The Discounted Payback Period (DPP) measures the time required for the cumulative discounted financial cash flow to recover its negative balance and remain non-negative throughout the remainder of the assessment period.
+
+The sole output labelled *Payback Period* uses discounted monthly participant flows after financing (Sections 9.1 and 9.2).
+
+**Cumulative discounted cash flow**
+
+Accumulate the discounted monthly flows from Section 9.2 up to month $m$.
+
+$$
+C_{u,m}^{disc}
+=
+\sum_{j=1}^{m}DCF_{u,j}
+=
+\sum_{j=1}^{m}CF_{u,j}\,DF_{u,j},
+\qquad m=1,\ldots,M.
+$$
+
+The opening balance equals the undiscounted first-month flow. At the end of the horizon the balance must equal the participant’s NPV.
+
+**Identification of the recovery period**
+
+The model adopts a recovery criterion based on the last negative cumulative discounted cash-flow balance observed within the assessment period. This convention accounts for the possibility that additional investment expenditure, asset replacements or other significant financial outflows may cause the cumulative discounted balance to become negative again after an earlier recovery.
+
+Let $k_u$ denote participant $u$'s last month with a negative discounted balance:
+
+$$
+k_u=
+\max\left\{
+m\in\{1,\ldots,M\}:
+C_{u,m}^{disc}<0
+\right\}.
+$$
+
+Provided that at least one negative cumulative balance exists and $k_u<M$, the recovery occurs between simulation months $k_u$ and $k_u+1$, such that:
+
+$$
+C_{u,k_u}^{disc}<0,
+\qquad
+C_{u,k_u+1}^{disc}\geq0.
+$$
+
+By construction, the cumulative discounted balance remains non-negative throughout the remaining simulation months.
+
+**Linear interpolation and calculation of the DPP**
+
+Linear interpolation estimates recovery between the last negative and next non-negative balance. The recovery fraction of that monthly interval is:
+
+$$
+\alpha_u=
+\frac{
+\left|C_{u,k_u}^{disc}\right|
+}{
+C_{u,k_u+1}^{disc}-C_{u,k_u}^{disc}
+}.
+$$
+
+DPP in years is:
+
+$$
+DPP_u=
+\frac{k_u-1+\alpha_u}{12}.
+$$
+
+The term $k_u-1$ represents the number of complete monthly intervals elapsed between the valuation reference date and the last negative cumulative discounted balance. Linear interpolation provides an approximate recovery time within the relevant monthly interval. The actual timing of individual financial transactions within that interval is disregarded.
+
+**Special cases**
+
+The model returns an undefined payback value (`NaN`) under either of the following conditions:
+
+- The cumulative discounted cash flow remains negative at the end of the assessment period. Financial recovery has therefore not been achieved within the simulated horizon.
+- The cumulative discounted cash flow is never negative throughout the assessment period. In this case, there is no negative cumulative financial balance from which a recovery time can be calculated.
+
+These conditions have different economic interpretations, although they are represented by the same numerical output. The underlying cumulative discounted cash-flow sequence should therefore be examined when interpreting an undefined payback value.
+
+**Interpretation and limitations**
+
+An early recovery can reverse after a replacement or another large outflow. The last-negative-balance rule may therefore yield a longer DPP than a first-crossing rule. Extending the horizon can also change the result. Interpret recovery time alongside NPV and IRR.
+
+**Aggregate assessment**
+
+Group assessment sums members' monthly discounted flows, then cumulates. Let $\mathcal{U}_g$ contain participants in group $g$. Their cumulative discounted balance is:
+
+$$
+C_{g,m}^{disc}
+=
+\sum_{j=1}^{m}
+\sum_{u\in\mathcal{U}_g}
+DCF_{u,j}.
+$$
+
+Apply the same recovery and interpolation rules to the group balance. This measures recovery across the selected accounts at their individual rates, which may differ from recovery at a common project rate.

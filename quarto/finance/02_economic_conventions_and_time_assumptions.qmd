@@ -1,0 +1,106 @@
+---
+title: "2. Economic conventions and time assumptions"
+output-dir: docs
+---
+
+## 2.1. Sign convention and units
+
+Unless otherwise specified, monetary values are expressed in euros (€), energy in kWh and capacity in kW, kWp or kWh, as appropriate.
+
+Throughout the economic and financial assessment, the model adopts the following sign convention.
+
+- **Positive values** represent revenues, capital grants, loan proceeds and savings treated as economic benefits.
+- **Negative values** represent investment expenditure, operating costs, tax payments and debt repayments.
+
+The model distinguishes between cash flows, non-cash accounting items and avoided expenditure. Electricity bill savings, for example, represent expenditure avoided relative to a reference scenario and therefore generate no direct cash receipts. Depending on the representation adopted, these savings can be expressed in two ways.
+
+- **Incremental representation** records the reduction in electricity expenditure relative to the selected reference scenario as a positive economic benefit.
+- **Scenario-based representation** records electricity expenditure separately for each scenario, allowing the economic benefit to be determined by comparing the corresponding expenditure profiles.
+
+When scenario cash flows already reflect the reduction in electricity expenditure, recording savings as a separate benefit would result in double counting.
+
+Financing flows, comprising loan disbursements, interest payments and principal repayments, are recorded separately from operating and investment flows. Their inclusion in financial performance indicators depends on the cash-flow definition and the assessment perspective adopted.
+
+Where applicable, depreciation and interest expenses enter intermediate economic and tax calculations as negative amounts. Depreciation represents a non-cash accounting charge that may reduce taxable income when deductible, whereas interest constitutes a financing cost involving an actual cash outflow, whose tax treatment depends on the applicable rules.
+
+Throughout this manual, the subscript $m=1,\ldots,M$ denotes a simulation month, $h$ an hourly interval, $p$ a plant and $u$ a participant. Subscripts are omitted whenever the reference is clear from the context.
+
+## 2.2. Inflation and price adjustment
+
+The Financial Module evaluates cash flows in nominal terms, accounting for both general inflation and component-specific price dynamics. General inflation reflects changes in the overall price level and is incorporated through a cumulative inflation factor applied to selected economic components. Individual economic variables, such as electricity market prices and electricity supply costs, may also follow their own price trajectories.
+
+**General inflation factor**
+
+Let $\pi_y$ denote the effective annual inflation rate specified in the financial input workbook for calendar year $y$. For each simulation month $m$ belonging to year $y$, the equivalent monthly inflation rate is calculated as
+
+$$
+\pi_m=(1+\pi_y)^{1/12}-1.
+$$
+
+Taking the first simulation month as the base period ($F_1=1$), the cumulative inflation factor is determined recursively as
+
+$$
+F_m=F_{m-1}(1+\pi_m),
+\qquad m=2,\ldots,M.
+$$
+
+Under this convention, the monthly inflation rate may change at the beginning of each calendar year, while monetary amounts attributed to the first simulation month remain unadjusted.
+
+**Application to economic components**
+
+The application of the cumulative inflation factor varies according to the nature of each economic component.
+
+- **Investment and replacement expenditure** is calculated by adjusting reference investment costs using the inflation factor applicable in the month in which the expenditure occurs.
+- **Operating expenditure** includes costs adjusted using the inflation factor applicable in each month, such as plant maintenance, insurance and selected administrative and management costs at configuration level.
+- **Electricity bill savings** are calculated as the difference in electricity expenditure between the BAU and plant scenarios, adjusted by the corresponding monthly inflation factor.
+- **Electricity sales revenues (RID)** are determined by valuing grid injections under the applicable electricity price scenario and subsequently adjusting the resulting revenues for inflation.
+- **Shared-energy incentives and ARERA valorisation contributions** are included in cash flows without further inflation adjustment. This treatment applies to the incentive tariff (TIP), the incentive surplus and the ARERA valorisation contribution.
+- **Capital grants** expressed as a percentage of eligible investment expenditure are calculated on the basis of inflation-adjusted investment costs and therefore require no additional inflation adjustment.
+
+**Electricity price scenarios and general inflation**
+
+The model treats electricity price dynamics separately from general inflation. Electricity price scenarios may combine reference price profiles with scenario-specific multipliers to project electricity prices over the assessment period. Since the cumulative inflation factor is subsequently applied to electricity bill savings and RID revenues to express them in nominal terms, the input price trajectories must reflect changes in electricity prices relative to the general price level.
+
+The monetary basis and reference period of the input prices must therefore be clearly established when defining each scenario. The model cannot automatically distinguish between nominal and constant prices. Using price trajectories that already incorporate general inflation may consequently lead to double counting and distort the assessment of the investment's economic and financial performance.
+
+**Consistency between inflation and discount rates**
+
+The use of nominal cash flows requires the application of nominal discount rates. Assuming a constant annual inflation rate $\pi$, the relationship between nominal and real annual discount rates is expressed by the Fisher equation
+
+$$
+1+d_n=(1+d_r)(1+\pi),
+$$
+
+where $d_n$ denotes the annual nominal discount rate and $d_r$ the corresponding annual real discount rate.
+
+This relationship provides a basis for checking the consistency of the underlying economic assumptions. The Financial Module retrieves annual discount rates directly from the financial input workbook without performing any conversion between real and nominal rates. Consistency between the price basis, general inflation and discount rates is therefore essential for interpreting and comparing simulation results.
+
+## 2.3. Discount rates
+
+Discounting expresses cash flows occurring at different points in time in terms of their value at a common reference date. Since the model evaluates cash flows in nominal terms, nominal discount rates are applied. The choice of discount rate should reflect the underlying cash-flow definition, the assessment perspective and the relevant financing and risk assumptions.
+
+For each participant $u$, the annual discount rate $d_c$ is determined by the user category $c=c(u)$ specified in the financial input workbook. All participants belonging to the same category share the same discount rate, while different categories may be assigned identical or different rates. The sensitivity of financial results to alternative discount rates can be assessed by modifying the corresponding category input in a separate simulation scenario.
+
+The effective annual nominal discount rate $d_c$ is converted into an equivalent compound monthly rate as follows.
+
+$$
+d_{c,m}=(1+d_c)^{1/12}-1.
+$$
+
+The assessment is conducted over a discrete monthly time grid indexed by $m=1,\ldots,M$, where $M$ denotes the total number of months in the assessment period. By convention, the first simulation month represents the valuation reference date ($t=0$). All cash flows attributed to this month are therefore undiscounted, while subsequent cash flows are discounted according to the number of months elapsed since the reference date.
+
+The discount factor applicable to participant $u$ in simulation month $m$ is consequently given by
+
+$$
+DF_{u,m}=\frac{1}{(1+d_{c(u),m})^{m-1}}
+=(1+d_{c(u)})^{-(m-1)/12},
+\qquad m=1,\ldots,M.
+$$
+
+Under this convention, investment expenditure, capital grants, loan disbursements, debt-service payments, operating costs and economic benefits are attributed to their respective simulation months and discounted using a common temporal reference. All cash flows attributed to a given month are assumed to occur at the same valuation point within that month. Differences in the timing of individual transactions within the month are therefore disregarded, and no separate time-zero cash-flow period is introduced.
+
+## 2.4. Discount rates and assessment perspectives
+
+The choice of discount rate and the definition of cash flows depend on the assessment perspective adopted. At the participant level, cash flows after financing are discounted using the rate associated with the participant's user category. These flows remain distinct from any investment-level cash flows considered separately before financing.
+
+Although different category-specific discount rates may coexist within the same simulation, the model does not provide for independently specified discount rates for individual participants or a separate discount rate for the aggregate project.

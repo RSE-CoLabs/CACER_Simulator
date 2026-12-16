@@ -34,15 +34,24 @@ website:
           - energy/energy_flows.qmd
         - section: Finance
           contents:
-          - finance/introduction.qmd
-          - finance/bills.qmd
-          - finance/incentives.qmd
-          - finance/financing.qmd
-          - finance/incentives_repartition.qmd
-          - finance/DCF_analysis.qmd
+          - finance/01_purpose_and_scope.qmd
+          - finance/02_economic_conventions_and_time_assumptions.qmd
+          - finance/03_energy_related_economic_benefits.qmd
+          - finance/04_investment_costs_and_capital_grants.qmd
+          - finance/05_operating_expenditure.qmd
+          - finance/06_financing_the_investment.qmd
+          - finance/07_allocation_of_economic_and_financial_flows.qmd
+          - finance/08_economic_results_and_taxation.qmd
+          - finance/09_cash_flows_and_financial_performance_indicators.qmd
+          - finance/10_main_modelling_assumptions_and_interpretation.qmd
         - section: Grid Load Flow
           contents:
           - grid/grid.qmd
+
+  page-footer:
+    border: true 
+    center: |
+      This work has been financed by the Research Fund for the Italian Electrical System under the Three-Year Research Plan 2025-2027 (MASE, Decree n.388 of November 6th, 2024), in compliance with the Decree of April 12th, 2024.
 
 format:
   html:
@@ -53,6 +62,3 @@ format:
       body-width: 1000px
       gutter-width: 1.5rem
     # toc: true
-
-funding: |
- "This work has been financed by the Research Fund for the Italian Electrical System under the Three-Year Research Plan 2025-2027 (MASE, Decree n.388 of November 6th, 2024), in compliance with the Decree of April 12th, 2024”.

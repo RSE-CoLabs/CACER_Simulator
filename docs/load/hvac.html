@@ -44,7 +44,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-4b3e19664d3877062edb9e848b986de9.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-04a31848054c38749b1a166b1cf7641b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -73,6 +73,35 @@ ul.task-list li input[type="checkbox"] {
   }
 }</script>
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 <link rel="stylesheet" href="../styles.css">
 </head>
@@ -203,38 +232,62 @@ ul.task-list li input[type="checkbox"] {
       <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../finance/introduction.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Introduction</span></a>
+  <a href="../finance/01_purpose_and_scope.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Purpose and scope</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../finance/bills.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Bills</span></a>
+  <a href="../finance/02_economic_conventions_and_time_assumptions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2. Economic conventions and time assumptions</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../finance/incentives.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Incentives</span></a>
+  <a href="../finance/03_energy_related_economic_benefits.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3. Energy-related economic benefits</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../finance/financing.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Financing</span></a>
+  <a href="../finance/04_investment_costs_and_capital_grants.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4. Investment costs and capital grants</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../finance/incentives_repartition.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Incentives Repartition</span></a>
+  <a href="../finance/05_operating_expenditure.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">5. Operating expenditure</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../finance/DCF_analysis.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">DCF Analysis</span></a>
+  <a href="../finance/06_financing_the_investment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">6. Financing the investment</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../finance/07_allocation_of_economic_and_financial_flows.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">7. Allocation of economic and financial flows</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../finance/08_economic_results_and_taxation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">8. Economic results and taxation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../finance/09_cash_flows_and_financial_performance_indicators.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">9. Cash flows and financial performance indicators</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../finance/10_main_modelling_assumptions_and_interpretation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">10. Main modelling assumptions and interpretation</span></a>
   </div>
 </li>
       </ul>
@@ -286,13 +339,100 @@ ul.task-list li input[type="checkbox"] {
 
 <p>The simulator includes a model of the Heating, Ventilation, and Air Conditioning (HVAC) system, allowing users to simulate and analyze calculation of the thermal loads and energy flows within CACER members’ buildings.</p>
 <p>The HVAC model takes into account the building envelope, internal heat gains, ventilation rates, and the performance characteristics of the heat pump system to provide accurate predictions of energy consumption and thermal comfort levels.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="hvac_2.png" class="img-fluid figure-img"></p>
+<figcaption>HVAC model workflow</figcaption>
+</figure>
+</div>
 <p>It is composed by two different sub-models:</p>
 <ol type="1">
-<li><p><strong>Building thermal model (MTE)</strong>, which simulates the heat transfer through the building envelope and internal heat gains, and the external weather conditions.</p></li>
-<li><p><strong>Heat Pump system model (MPDC)</strong>, which simulates the operation and performance of the heat pump system.</p></li>
+<li><p><strong>Building Thermal Model (MTE)</strong>, which simulates the heat transfer through the building envelope and internal heat gains, and the external weather conditions.</p></li>
+<li><p><strong>Heat Pump Model (MPdC)</strong>, which simulates the operation and performance of the heat pump system.</p></li>
 </ol>
+<p>Every simulation step, the building thermal model calculates the heat transfer through the building envelope and internal heat gains, while the heat pump system model determines the operation and performance of the heat pump system based on the thermal loads and environmental conditions. The interaction between these two sub-models allows the simulator to accurately predict the energy consumption and internal temperature, based on thermal comfort metrics, within the building.</p>
+<p>The inputs for the HVAC model are:</p>
+<ul>
+<li><strong>Thermal comfort bounds for indoor air temperature</strong>, set as minimum and maximum allowable temperatures by the user.</li>
+<li><strong>Location and characteristics of the building envelope components</strong>, such as walls, floors, ceilings, windows, and doors, which influence heat transfer and thermal behavior, defined as archetypes or user-specified parameters.</li>
+<li><strong>Climate data</strong>, including outdoor temperature, solar radiation and humidity, which affect the building’s thermal loads and HVAC system performance.</li>
+</ul>
+<section id="building-thermal-model-mte" class="level2">
+<h2 class="anchored" data-anchor-id="building-thermal-model-mte">Building Thermal Model (MTE)</h2>
+<p>Each building unit is modeled as a thermal zone, with its own set of thermal properties and internal heat gains. The model considers heat transfer through walls, floors, ceilings, windows, and doors, as well as heat exchange with the surrounding environment. Internal heat gains from occupants, lighting, and equipment are also included to accurately simulate the thermal behavior of the building unit. The simulation is represented as an electrical analogy, where thermal resistances and capacitances are used to model heat transfer and storage within the building envelope and internal spaces, while heat sources and sinks represent internal heat gains and losses. The model adopted is a 5 Resistor and 3 Capacitor (5R3C) network, which is a modified version of the lumped capacitance model from UNI EN ISO 13790.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="hvac_1.png" class="img-fluid figure-img"></p>
+<figcaption>5R3C equivalent thermal circuit model of the building.</figcaption>
+</figure>
+</div>
+<p>The adopted 5R3C equivalent thermal circuit represents the heat transfer dynamics across the building envelope components. Each element is characterized by its thermal transmittance coefficient (H) and thermal capacitance (C), which provides a simplified yet effective description of the envelope’s energy behavior. The model employed to reproduce the building’s thermal response is a modified version of the lumped capacitance model proposed by ISO Standard 13790.</p>
+<p>The thermal fluxes entering nodes I, S, and M, denoted as <span class="math inline">\(\Phi_{ia}\)</span>, <span class="math inline">\(\Phi_{st}\)</span>, and <span class="math inline">\(\Phi_{m}\)</span>, respectively, are computed by considering the building’s solar gains and internal heat loads. The term <span class="math inline">\(\Phi_{HC,nd}\)</span> represents the thermal energy supplied by the HP system. This term is directly affected by the HP operating strategy and therefore constitutes the coupling variable between the building thermal model and the control framework. Each node of the 5R3C circuit is associated with a characteristic temperature.</p>
+<ul>
+<li><span class="math inline">\(𝜃_m\)</span> (node M): reference temperature of the building’s structural elements excluding windows,</li>
+<li><span class="math inline">\(𝜃_s\)</span> (node S): internal surface temperature of windows and doors,</li>
+<li><span class="math inline">\(𝜃_{air}\)</span> (node I): indoor air temperature,</li>
+<li><span class="math inline">\(𝜃_e\)</span> (node E): outdoor ambient temperature.</li>
+</ul>
+<p>In the proposed framework, the indoor air temperature <span class="math inline">\(𝜃_{air}\)</span> is treated as dynamic state variable, constrained within predefined comfort bounds, allowing the exploitation of the building’s thermal inertia for demand-side management purposes. The outdoor ambient temperature <span class="math inline">\(𝜃_e\)</span> is treated as an exogenous forecasting variable and is provided to both the thermal model and the control framework as an input over the prediction horizon. The building model is represented by the set of equations:</p>
+<p><span class="math display">\[\begin{equation}
+𝐻_{𝑣𝑒}^u∗(𝜃_{𝑒,𝑛}−𝜃_{air,n}^u)+𝐻_{tr,IS}^u∗(𝜃_{s,n}^u−𝜃_{air,n}^u)+\Phi_{ia,n}^u+\Phi_{HC,nd,n}^u=C_{i}\Delta t∗(𝜃_{air,n}^u−𝜃_{air, n−1}^u)
+
+\end{equation}\]</span></p>
+<p><span class="math display">\[\begin{equation}
+𝐻_{tr,W}^u∗(𝜃_{e,n}−𝜃_{s,n}^u)+𝐻_{tr,IS}^u∗(𝜃_{air,n}^u−𝜃_{s,n}^u)+𝐻_{tr,MS}^u∗(𝜃_{m,n}^u−𝜃_{s,n}^u)+\Phi_{s,n}^u=C_{s}^u\Delta t∗(𝜃_{s,n}^u−𝜃_{s,n−1}^u)
+
+\end{equation}\]</span></p>
+<p><span class="math display">\[\begin{equation}
+𝐻_{tr,EM}^u∗(𝜃_{e,n}−𝜃_{m,n}^u)+𝐻_{tr,MS}^u∗(𝜃_{s,n}^u−𝜃_{m,n}^u)+\Phi_{m,n}^u=C_{m}^u\Delta t∗(𝜃_{m,n}^u−𝜃_{m,n−1}^u)
+
+\end{equation}\]</span></p>
+<p>where the simulation time step is <span class="math inline">\(\Delta t\)</span> and the subscript 𝑛 refers to the $𝑛-th iteration of the simulation process. The temperatures <span class="math inline">\(𝜃_{air, n-1}\)</span>, <span class="math inline">\(𝜃_{s, n-1}\)</span>, and <span class="math inline">\(𝜃_{m, n-1}\)</span> are assumed to be known at the first simulation time step. The temperature of the indoor air is controlled to match the setpoint throughout the simulation. Consequently, the parameter <span class="math inline">\(\Phi_{HC, nd}\)</span> indicates the amount of thermal power that the HVAC system must exchange to maintain the indoor air temperature at the setpoint. The thermal demand of the building (<span class="math inline">\(E_{th, n}^u\)</span>) is calculated for each time step as follows:</p>
+<p><span class="math display">\[\begin{equation}
+E_{th, n}^u = \Phi_{HC, nd, n}^u*\frac{24}{N_{day}}
+\end{equation}\]</span></p>
+<p><span class="math inline">\(N_{day}\)</span> is the daily simulation time horizon (composed of 96 periods each lasting 15 minutes or 24 periods each lasting 1 hour).</p>
+</section>
+<section id="heat-pump-model-mpdc" class="level2">
+<h2 class="anchored" data-anchor-id="heat-pump-model-mpdc">Heat Pump Model (MPdC)</h2>
+<p>This model consists of two main parameters that define the operation and performance of the heat pump system: the thermal power exchanged within the building and the energy efficiency parameter, which is equal to Coefficient of Performance (COP) in heating mode and Energy Efficiency Ratio (EER) in cooling mode. The thermal power varies from zero to the maximum capacity of the heat pump, depending on the thermal demand of the building and the operating conditions of the system:</p>
+<p><span class="math display">\[\begin{equation}
+Q_{MAX,n}=q+β_{1}∗T_{i,n}+β_{2}∗T_{i,n}^2+β_{3}∗T_{e,n}+β_{4}∗T_{e,n}^2+β_{5}∗T_{i,n}∗T_{e,n}+β_{6}∗T_{i,n}^2∗T_{e,n}+β_{7}∗T_{i,n}∗T_{e,n}^2
+\end{equation}\]</span></p>
+<p>where:</p>
+<ul>
+<li><span class="math inline">\(Q_{MAX,n}\)</span> is the maximum thermal power that the heat pump can exchange within the building.</li>
+<li><span class="math inline">\(T_{i, n}\)</span> is the indoor temperature setpoint.</li>
+<li><span class="math inline">\(T_{e, n}\)</span> is the outdoor temperature.</li>
+</ul>
+<p>At the same time, the efficiency depends on the Energy Input Ratio (EIR), which is also modeled with a bi-quadratic function varying with indoor and outdoor temperatures:</p>
+<p><span class="math display">\[\begin{equation}
+\eta_{n}=q+γ_{1}∗T_{i,n}+γ_{2}∗T_{i,n}^2+γ_{3}∗T_{e,n}+γ_{4}∗T_{e,n}^2+γ_{5}∗T_{i,n}∗T_{e,n}+γ_{6}∗T_{i,n}^2∗T_{e,n}+γ_{7}∗T_{i,n}∗T_{e,n}^2
+\end{equation}\]</span></p>
+<p><span class="math display">\[\begin{equation}
+𝜂_{n}=\frac{𝜂_{NOM}}{EIR_{n}}   
+
+\end{equation}\]</span></p>
+<p>where <span class="math inline">\(𝜂_{NOM}\)</span> is the nominal efficiency, equal to the nominal COP (in heating mode) or EER (in cooling mode) of the heat pump system. The electrical consumption of the heat pump (<span class="math inline">\(𝐸_{𝑝𝑑𝑐,𝑛}\)</span>) necessary to meet the thermal demand of the building is calculated, at each time step, according to the following relation:</p>
+<p><span class="math display">\[\begin{equation}
+E_{pdc,n} = \frac{Q_{th,n}}{\eta_{n}}*\frac{24}{N_{day}}
+\end{equation}\]</span></p>
+<p>where:</p>
+<ul>
+<li><span class="math inline">\(E_{pdc,n}\)</span> is the electrical consumption of the heat pump at time step <span class="math inline">\(n\)</span>.</li>
+<li><span class="math inline">\(Q_{th,n}\)</span> is the thermal power exchanged within the building at time step <span class="math inline">\(n\)</span>.</li>
+<li><span class="math inline">\(\eta_{n}\)</span> is the efficiency of the heat pump at time step <span class="math inline">\(n\)</span>.</li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><p>Serafini, P., Morandini, E., Brugnetti, E., Rollo, A., Angelucci, V. and Zulianello M., «Demand side management optimization of heat pumps in energy community: financial benefits,» Smart Energy, vol.&nbsp;22, 2026.</p></li>
+<li><p>UNI EN ISO, «Norma UNI EN ISO 13790 Calcolo del fabbisogno di energia per il riscaldamento e il raffrescamento,» 2008.</p></li>
+</ul>
 
 
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -696,6 +836,19 @@ ul.task-list li input[type="checkbox"] {
   });
   </script>
 </div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>This work has been financed by the Research Fund for the Italian Electrical System under the Three-Year Research Plan 2025-2027 (MASE, Decree n.388 of November 6th, 2024), in compliance with the Decree of April 12th, 2024.</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
 
 
 
