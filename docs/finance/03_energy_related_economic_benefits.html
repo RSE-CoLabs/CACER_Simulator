@@ -337,14 +337,111 @@ window.Quarto = {
 </header>
 
 
-<section id="electricity-bill-savings-from-physical-self-consumption" class="level2">
-<h2 class="anchored" data-anchor-id="electricity-bill-savings-from-physical-self-consumption">3.1. Electricity bill savings from physical self-consumption</h2>
-<p>Electricity bill savings from physical self-consumption are calculated by comparing electricity expenditure under two reference scenarios:</p>
-<ul>
-<li><strong>Business as usual (BAU):</strong> grid withdrawals meet electricity demand, without physical self-consumption from the generation plant under assessment.</li>
-<li><strong>Plant scenario (PV):</strong> physical self-consumption supplies part of electricity demand, reducing grid withdrawals.</li>
-</ul>
-<p>In each interval, BAU withdrawals equal residual grid purchases plus physical self-consumption. The plant scenario uses only residual purchases. For scenario <span class="math inline">\(s\)</span>, the monthly electricity bill <span class="math inline">\(B_{s,m}\)</span> is calculated using the applicable retail tariff assumptions and includes energy, power and fixed charges, excise duties and VAT:</p>
+<section id="electricity-bill-calculation-and-savings-from-physical-self-consumption" class="level2">
+<h2 class="anchored" data-anchor-id="electricity-bill-calculation-and-savings-from-physical-self-consumption">3.1. Electricity bill calculation and savings from physical self-consumption</h2>
+<p>The Financial Module estimates monthly electricity expenditure for each user type that draws electricity from the grid. It applies the retail tariff to each hourly or 15-minute interval and sums the resulting charges by calendar month. This approach identifies which parts of the bill change when physical self-consumption reduces grid purchases.</p>
+<p><strong>Electricity withdrawals under the two scenarios</strong></p>
+<p>For a prosumer, the Energy Module provides residual grid withdrawals <span class="math inline">\(E_t^{grid}\)</span> and physical self-consumption <span class="math inline">\(E_t^{self}\)</span> in kWh for interval <span class="math inline">\(t\)</span>. The Financial Module uses these quantities to reconstruct the electricity that the user would have purchased without the plant under assessment. The input fields are <code>Eprel</code> and <code>Eaut</code>, respectively. Missing values in either series are treated as zero.</p>
+<p>For a given user type, withdrawals <span class="math inline">\(Q_{s,t}\)</span> under the business-as-usual (BAU) and plant (PV) scenarios are</p>
+<p><span class="math display">\[
+Q_{BAU,t}=E_t^{grid}+E_t^{self},
+\qquad
+Q_{PV,t}=E_t^{grid}.
+\]</span></p>
+<p>Both scenarios use the same supply contract and tariff assumptions. For consumers without generation, the model calculates only the BAU bill and uses it for both scenarios when aggregating expenditure. User types without consumption are excluded from the bill calculation.</p>
+<p><strong>Retail electricity prices</strong></p>
+<p>The user registry identifies the supplier, tariff scheme, customer category, supply voltage and contractual power range. The model combines these characteristics with the electricity market inputs to determine the price of electricity purchased in each interval.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Supply arrangement</th>
+<th>Reference price</th>
+<th>Supplier spread</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fixed, single rate</td>
+<td>F1 price in every interval</td>
+<td>No separate spread</td>
+</tr>
+<tr class="even">
+<td>Fixed, time-of-use</td>
+<td>F1, F2 or F3 price according to the tariff calendar</td>
+<td>No separate spread</td>
+</tr>
+<tr class="odd">
+<td>Indexed, uniform spread</td>
+<td>Monthly PUN</td>
+<td>Same spread in every interval</td>
+</tr>
+<tr class="even">
+<td>Indexed, day and night spreads</td>
+<td>Monthly PUN</td>
+<td>Day spread from 09:00 to 18:00 (exclusive), night spread at all other times</td>
+</tr>
+</tbody>
+</table>
+<p>For time-of-use tariffs, a missing F2 price defaults to F1 and a missing F3 price defaults to the resulting F2 price. For indexed contracts, the model selects the PUN by calendar month and divides the input value in €/MWh by 1,000 to obtain €/kWh.</p>
+<p>Let <span class="math inline">\(y(t)\)</span> denote the simulation year containing interval <span class="math inline">\(t\)</span>, <span class="math inline">\(p_t^{ref}\)</span> denote the reference price in €/kWh, <span class="math inline">\(f_y^{ME}\)</span> the electricity supply price multiplier for simulation year <span class="math inline">\(y\)</span> and <span class="math inline">\(\sigma_t\)</span> the spread added separately in €/kWh. The applicable price is</p>
+<p><span class="math display">\[
+p_t=f_{y(t)}^{ME}p_t^{ref}+\sigma_t.
+\]</span></p>
+<p>The annual multiplier applies to both fixed and indexed reference prices. For indexed contracts, the model adds the spread after applying the multiplier. For fixed contracts, <span class="math inline">\(\sigma_t=0\)</span>.</p>
+<p><strong>Energy, power and fixed charges</strong></p>
+<p>The model adjusts withdrawals for grid losses using the loss factor <span class="math inline">\(\lambda_v\)</span> for the applicable voltage level (low or medium). The electricity supply charge for interval <span class="math inline">\(t\)</span> is the product of adjusted withdrawals and the applicable price.</p>
+<p><span class="math display">\[
+Q_{s,t}^{adj}=Q_{s,t}(1+\lambda_v),
+\qquad
+C_{s,t}^{supply}=Q_{s,t}^{adj}p_t.
+\]</span></p>
+<p>Additional tariff items are classified by their charging basis. The following rules give the amount in euros for each item <span class="math inline">\(j\)</span> in a single interval.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Charging basis</th>
+<th>Interval charge</th>
+<th>Tariff input</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Energy</td>
+<td><span class="math inline">\(Q_{s,t}^{adj}\,r_j\,f_{j,y(t)}\)</span></td>
+<td>Unit charge <span class="math inline">\(r_j\)</span> in €/kWh and annual multiplier for the relevant cost category</td>
+</tr>
+<tr class="even">
+<td>Power</td>
+<td><span class="math inline">\(P^{contract}r_j/N\)</span></td>
+<td>Annual charge <span class="math inline">\(r_j\)</span> in €/kW per year</td>
+</tr>
+<tr class="odd">
+<td>Fixed</td>
+<td><span class="math inline">\(r_j/N\)</span></td>
+<td>Annual charge <span class="math inline">\(r_j\)</span> in €/year</td>
+</tr>
+</tbody>
+</table>
+<p>The energy subtotal includes the electricity supply charge and all additional energy-based items. Separate annual multipliers apply to the energy-based components of electricity supply, transport and general system charges. For indexed contracts, the model uses the fixed commercialisation charge (PCV) specified for indexed supply.</p>
+<p>For the four contractual power ranges ending at 1.5, 3, 4.5 and 6 kW, the model sets <span class="math inline">\(P^{contract}\)</span> equal to the upper bound of the selected range. For other entries, it estimates contractual power as 1.3 times the peak demand in the user type’s input load profile. With 15-minute data, the model multiplies the maximum interval consumption in kWh by four to obtain average power in kW over that interval.</p>
+<p>The annual divisor <span class="math inline">\(N\)</span> is 8,760 for hourly data and 35,040 for 15-minute data, based on a 365-day year. Fixed and power charges accrue in every interval, including those with zero grid withdrawals. They therefore cancel in the comparison between scenarios for the same contract and billing period.</p>
+<p>The model also groups the same pre-tax charges by cost category into electricity supply, transport and general system charges. It checks that the two breakdowns yield the same total over the calculation period.</p>
+<p><strong>Excise duty and VAT</strong></p>
+<p>Excise duty applies to withdrawals before the grid loss adjustment. The model normally multiplies these withdrawals by the customer category’s duty rate in €/kWh. For domestic users in the two contractual power ranges up to and including 3 kW, it applies a simplified monthly threshold of 150 kWh.</p>
+<p>The model tracks cumulative withdrawals separately for each scenario and resets the count at the start of each month. Once cumulative withdrawals exceed 150 kWh, duty applies to the full consumption of the interval in which the threshold is crossed and to all subsequent withdrawals that month.</p>
+<p>For each interval, the model applies the category-specific VAT rate to the sum of electricity supply, transport, general system charges and excise duty. These rules describe the billing assumptions used in the simulation.</p>
+<p><strong>Monthly electricity expenditure</strong></p>
+<p>Summing the interval charges over month <span class="math inline">\(m\)</span> gives the electricity bill for scenario <span class="math inline">\(s\)</span>, expressed in euros.</p>
 <p><span class="math display">\[
 B_{s,m}
 =C_{\mathrm{energy},s,m}
@@ -353,7 +450,7 @@ B_{s,m}
 +C_{\mathrm{excise},s,m}
 +C_{\mathrm{VAT},s,m}.
 \]</span></p>
-<p>Energy charges depend on grid withdrawals, applicable loss factors and retail prices. Under the selected tariff, prices may be fixed or indexed to a market-price reference plus a supplier spread. Power and fixed charges use their respective tariff bases and are not assumed to fall automatically in proportion to withdrawals. Excise duties and VAT follow the simplified fiscal assumptions and corresponding taxable amounts.</p>
+<p>The model stores monthly totals by user type and scenario, together with first-year interval data for verification. For project, stakeholder and configuration summaries, it weights each included user type’s monthly bill by the number of users of that type and sums the amounts separately for each scenario.</p>
 <p><strong>Calculation of monthly electricity bill savings</strong></p>
 <p>The model subtracts the monthly plant bill from the BAU bill. For individual prosumers, the holder of the plant’s point of delivery (POD) receives the following benefit.</p>
 <p><span class="math display">\[

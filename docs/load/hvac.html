@@ -337,98 +337,115 @@ window.Quarto = {
 </header>
 
 
-<p>The simulator includes a model of the Heating, Ventilation, and Air Conditioning (HVAC) system, allowing users to simulate and analyze calculation of the thermal loads and energy flows within CACER members’ buildings.</p>
-<p>The HVAC model takes into account the building envelope, internal heat gains, ventilation rates, and the performance characteristics of the heat pump system to provide accurate predictions of energy consumption and thermal comfort levels.</p>
+<p>The simulator includes a model of the Heating, Ventilation, and Air Conditioning (HVAC) system, allowing users to calculate and analyze the thermal loads and energy flows within CACER members’ buildings.</p>
+<p>The HVAC model accounts for the thermal characteristics of the building envelope, internal heat gains, ventilation rates, and heat pump performance to estimate the building’s thermal loads and associated electrical energy consumption.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="hvac_2.png" class="img-fluid figure-img"></p>
 <figcaption>HVAC model workflow</figcaption>
 </figure>
 </div>
-<p>It is composed by two different sub-models:</p>
+<p>It consists of two distinct submodels:</p>
 <ol type="1">
-<li><p><strong>Building Thermal Model (MTE)</strong>, which simulates the heat transfer through the building envelope and internal heat gains, and the external weather conditions.</p></li>
-<li><p><strong>Heat Pump Model (MPdC)</strong>, which simulates the operation and performance of the heat pump system.</p></li>
+<li><p><strong>Building Thermal Model (MTE)</strong>, which simulates the heat transfer through the building envelope under outdoor environmental conditions.</p></li>
+<li><p><strong>Heat Pump Model (MPdC)</strong>, which simulates the operation and performance of the HVAC system.</p></li>
 </ol>
-<p>Every simulation step, the building thermal model calculates the heat transfer through the building envelope and internal heat gains, while the heat pump system model determines the operation and performance of the heat pump system based on the thermal loads and environmental conditions. The interaction between these two sub-models allows the simulator to accurately predict the energy consumption and internal temperature, based on thermal comfort metrics, within the building.</p>
+<p>At each simulation time step, the MTE calculates the thermal loads of the building in order to meet the indoor comfort requirements, while the MPdC determines the corresponding electrical energy consumption, based on the thermal loads and environmental conditions.</p>
 <p>The inputs for the HVAC model are:</p>
 <ul>
-<li><strong>Thermal comfort bounds for indoor air temperature</strong>, set as minimum and maximum allowable temperatures by the user.</li>
-<li><strong>Location and characteristics of the building envelope components</strong>, such as walls, floors, ceilings, windows, and doors, which influence heat transfer and thermal behavior, defined as archetypes or user-specified parameters.</li>
-<li><strong>Climate data</strong>, including outdoor temperature, solar radiation and humidity, which affect the building’s thermal loads and HVAC system performance.</li>
+<li><p><strong>Thermal comfort bounds for indoor air temperature</strong>, set as minimum and maximum allowable temperatures by the user;</p></li>
+<li><p><strong>Location of the building</strong>, specified by the user to determine the local climate conditions;</p></li>
+<li><p><strong>Characteristics of the building envelope components</strong>, such as walls, floors, ceilings, windows, and doors, which influence heat transfer and thermal behavior, defined as archetypes or user-specified parameters;</p></li>
+<li><p><strong>Climate data</strong>, including outdoor temperature, solar radiation and humidity, which affect the building’s thermal loads and HVAC system performance.</p></li>
+<li><p><strong>Heat pump parameters</strong>, including its nominal thermal power capacity and efficiency (COP and EER), and its operation curves as functions of indoor and outdoor temperatures, which determine the thermal energy supplied to the building and the corresponding electrical energy consumption.</p></li>
 </ul>
 <section id="building-thermal-model-mte" class="level2">
 <h2 class="anchored" data-anchor-id="building-thermal-model-mte">Building Thermal Model (MTE)</h2>
-<p>Each building unit is modeled as a thermal zone, with its own set of thermal properties and internal heat gains. The model considers heat transfer through walls, floors, ceilings, windows, and doors, as well as heat exchange with the surrounding environment. Internal heat gains from occupants, lighting, and equipment are also included to accurately simulate the thermal behavior of the building unit. The simulation is represented as an electrical analogy, where thermal resistances and capacitances are used to model heat transfer and storage within the building envelope and internal spaces, while heat sources and sinks represent internal heat gains and losses. The model adopted is a 5 Resistor and 3 Capacitor (5R3C) network, which is a modified version of the lumped capacitance model from UNI EN ISO 13790.</p>
+<p>Each building unit is modeled as an independent thermal zone, with its own set of thermal properties and internal heat gains. The model considers heat transfer through walls, floors, ceilings, windows, and doors, as well as heat exchange with the surrounding environment. Internal heat gains from occupants, lighting, and equipment are also included to accurately simulate the thermal behavior of the building unit. The building’s thermal behavior is represented using an electrical circuit analogy, in which thermal resistances and capacitances describe heat transfer and thermal energy storage, respectively, while heat sources and sinks represent thermal gains and losses. The model adopted is a a five-resistor, three-capacitor (5R3C) network, which is a modified version of the lumped capacitance model from UNI EN ISO 13790.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="hvac_1.png" class="img-fluid figure-img"></p>
 <figcaption>5R3C equivalent thermal circuit model of the building.</figcaption>
 </figure>
 </div>
-<p>The adopted 5R3C equivalent thermal circuit represents the heat transfer dynamics across the building envelope components. Each element is characterized by its thermal transmittance coefficient (H) and thermal capacitance (C), which provides a simplified yet effective description of the envelope’s energy behavior. The model employed to reproduce the building’s thermal response is a modified version of the lumped capacitance model proposed by ISO Standard 13790.</p>
-<p>The thermal fluxes entering nodes I, S, and M, denoted as <span class="math inline">\(\Phi_{ia}\)</span>, <span class="math inline">\(\Phi_{st}\)</span>, and <span class="math inline">\(\Phi_{m}\)</span>, respectively, are computed by considering the building’s solar gains and internal heat loads. The term <span class="math inline">\(\Phi_{HC,nd}\)</span> represents the thermal energy supplied by the HP system. This term is directly affected by the HP operating strategy and therefore constitutes the coupling variable between the building thermal model and the control framework. Each node of the 5R3C circuit is associated with a characteristic temperature.</p>
+<p>The adopted 5R3C equivalent thermal circuit represents the heat transfer dynamics across the building envelope components. Each element is characterized by its thermal transmittance coefficient (H) and thermal capacitance (C), which provide a simplified yet effective description of the envelope’s energy behavior. The model employed to reproduce the building’s thermal response is a modified version of the lumped capacitance model proposed by ISO Standard 13790.</p>
+<p>The thermal fluxes entering nodes I, S, and M, denoted as <span class="math inline">\(\Phi_{ia}\)</span>, <span class="math inline">\(\Phi_{s}\)</span>, and <span class="math inline">\(\Phi_{m}\)</span>, respectively, are computed by considering the building’s solar gains and internal heat loads. The term <span class="math inline">\(\Phi_{HC,nd}\)</span> represents the thermal power supplied by the heat pump. This term is directly affected by the heat pump operating strategy and therefore constitutes the coupling variable between the MTE and MPdC. Each node of the 5R3C circuit is associated with a characteristic temperature:</p>
 <ul>
-<li><span class="math inline">\(𝜃_m\)</span> (node M): reference temperature of the building’s structural elements excluding windows,</li>
-<li><span class="math inline">\(𝜃_s\)</span> (node S): internal surface temperature of windows and doors,</li>
-<li><span class="math inline">\(𝜃_{air}\)</span> (node I): indoor air temperature,</li>
-<li><span class="math inline">\(𝜃_e\)</span> (node E): outdoor ambient temperature.</li>
+<li><span class="math inline">\(\theta_m\)</span> (node M): reference temperature of the building’s structural elements, excluding windows;</li>
+<li><span class="math inline">\(\theta_s\)</span> (node S): internal surface temperature of windows and doors;</li>
+<li><span class="math inline">\(\theta_{air}\)</span> (node I): indoor air temperature;</li>
+<li><span class="math inline">\(\theta_e\)</span> (node E): outdoor ambient temperature.</li>
 </ul>
-<p>In the proposed framework, the indoor air temperature <span class="math inline">\(𝜃_{air}\)</span> is treated as dynamic state variable, constrained within predefined comfort bounds, allowing the exploitation of the building’s thermal inertia for demand-side management purposes. The outdoor ambient temperature <span class="math inline">\(𝜃_e\)</span> is treated as an exogenous forecasting variable and is provided to both the thermal model and the control framework as an input over the prediction horizon. The building model is represented by the set of equations:</p>
+<p>The building model is represented by the set of equations:</p>
 <p><span class="math display">\[\begin{equation}
-𝐻_{𝑣𝑒}^u∗(𝜃_{𝑒,𝑛}−𝜃_{air,n}^u)+𝐻_{tr,IS}^u∗(𝜃_{s,n}^u−𝜃_{air,n}^u)+\Phi_{ia,n}^u+\Phi_{HC,nd,n}^u=C_{i}\Delta t∗(𝜃_{air,n}^u−𝜃_{air, n−1}^u)
+H_{𝑣𝑒}\cdot(\theta_{𝑒,n}−\theta_{air,n})+H_{tr,IS}\cdot(\theta_{s,n}−\theta_{air,n})+\Phi_{ia,n}+\Phi_{HC,nd,n}=\frac{C_{i}}{\Delta t}\cdot(\theta_{air,n}−\theta_{air, n−1})
 
 \end{equation}\]</span></p>
 <p><span class="math display">\[\begin{equation}
-𝐻_{tr,W}^u∗(𝜃_{e,n}−𝜃_{s,n}^u)+𝐻_{tr,IS}^u∗(𝜃_{air,n}^u−𝜃_{s,n}^u)+𝐻_{tr,MS}^u∗(𝜃_{m,n}^u−𝜃_{s,n}^u)+\Phi_{s,n}^u=C_{s}^u\Delta t∗(𝜃_{s,n}^u−𝜃_{s,n−1}^u)
+H_{tr,W}\cdot(\theta_{e,n}−\theta_{s,n})+H_{tr,IS}\cdot(\theta_{air,n}−\theta_{s,n})+H_{tr,MS}\cdot(\theta_{m,n}−\theta_{s,n})+\Phi_{s,n}=\frac{C_{s}}{\Delta t}\cdot(\theta_{s,n}−\theta_{s,n−1})
 
 \end{equation}\]</span></p>
 <p><span class="math display">\[\begin{equation}
-𝐻_{tr,EM}^u∗(𝜃_{e,n}−𝜃_{m,n}^u)+𝐻_{tr,MS}^u∗(𝜃_{s,n}^u−𝜃_{m,n}^u)+\Phi_{m,n}^u=C_{m}^u\Delta t∗(𝜃_{m,n}^u−𝜃_{m,n−1}^u)
+H_{tr,EM}\cdot(\theta_{e,n}−\theta_{m,n})+H_{tr,MS}\cdot(\theta_{s,n}−\theta_{m,n})+\Phi_{m,n}=\frac{C_{m}}{\Delta t}\cdot(\theta_{m,n}−\theta_{m,n−1})
 
 \end{equation}\]</span></p>
-<p>where the simulation time step is <span class="math inline">\(\Delta t\)</span> and the subscript 𝑛 refers to the $𝑛-th iteration of the simulation process. The temperatures <span class="math inline">\(𝜃_{air, n-1}\)</span>, <span class="math inline">\(𝜃_{s, n-1}\)</span>, and <span class="math inline">\(𝜃_{m, n-1}\)</span> are assumed to be known at the first simulation time step. The temperature of the indoor air is controlled to match the setpoint throughout the simulation. Consequently, the parameter <span class="math inline">\(\Phi_{HC, nd}\)</span> indicates the amount of thermal power that the HVAC system must exchange to maintain the indoor air temperature at the setpoint. The thermal demand of the building (<span class="math inline">\(E_{th, n}^u\)</span>) is calculated for each time step as follows:</p>
 <p><span class="math display">\[\begin{equation}
-E_{th, n}^u = \Phi_{HC, nd, n}^u*\frac{24}{N_{day}}
+\forall n \in \{1,\ldots,N\}
 \end{equation}\]</span></p>
-<p><span class="math inline">\(N_{day}\)</span> is the daily simulation time horizon (composed of 96 periods each lasting 15 minutes or 24 periods each lasting 1 hour).</p>
+<p>where the simulation time step is <span class="math inline">\(\Delta t\)</span> and the subscript n refers to the n-th simulation time step of the simulation process. The temperatures <span class="math inline">\(\theta_{air, n-1}\)</span>, <span class="math inline">\(\theta_{s, n-1}\)</span>, and <span class="math inline">\(\theta_{m, n-1}\)</span> are assumed to be known at the first simulation time step. The temperature of the indoor air is controlled to match the setpoint throughout the simulation. Consequently, the parameter <span class="math inline">\(\Phi_{HC, nd}\)</span> indicates the amount of thermal power that the HVAC system must exchange to maintain the indoor air temperature at the setpoint. The thermal loads of the building (<span class="math inline">\(E_{th, n}\)</span>) are calculated for each simulation time step as follows:</p>
+<p><span class="math display">\[\begin{equation}
+E_{th, n} = \Phi_{HC, nd, n}*\frac{24}{N_{day}}
+\end{equation}\]</span></p>
+<p><span class="math display">\[\begin{equation}
+\forall n \in \{1,\ldots,N\}
+\end{equation}\]</span></p>
+<p><span class="math inline">\(N_{day}\)</span> denotes the number of simulation time steps per day, corresponding to 96 time steps for a 15-minute resolution or 24 time steps for an hourly resolution.</p>
 </section>
 <section id="heat-pump-model-mpdc" class="level2">
 <h2 class="anchored" data-anchor-id="heat-pump-model-mpdc">Heat Pump Model (MPdC)</h2>
-<p>This model consists of two main parameters that define the operation and performance of the heat pump system: the thermal power exchanged within the building and the energy efficiency parameter, which is equal to Coefficient of Performance (COP) in heating mode and Energy Efficiency Ratio (EER) in cooling mode. The thermal power varies from zero to the maximum capacity of the heat pump, depending on the thermal demand of the building and the operating conditions of the system:</p>
+<p>The heat pump model is characterized by two main quantities: the thermal power delivered to or extracted from the building and the energy efficiency of the heat pump, expressed in terms of the Coefficient of Performance (COP) in heating mode and the Energy Efficiency Ratio (EER) in cooling mode. The thermal power varies from zero to the maximum thermal power of the heat pump, depending on the thermal loads of the building and the operating conditions of the system:</p>
 <p><span class="math display">\[\begin{equation}
-Q_{MAX,n}=q+β_{1}∗T_{i,n}+β_{2}∗T_{i,n}^2+β_{3}∗T_{e,n}+β_{4}∗T_{e,n}^2+β_{5}∗T_{i,n}∗T_{e,n}+β_{6}∗T_{i,n}^2∗T_{e,n}+β_{7}∗T_{i,n}∗T_{e,n}^2
+Q_{MAX,n}=q+\beta_{1}\cdot(T_{i,n})+\beta_{2}\cdot(T_{i,n}^2)+\beta_{3}\cdot(T_{e,n})+\beta_{4}\cdot(T_{e,n}^2)+\beta_{5}\cdot(T_{i,n}\cdot(T_{e,n}))+\beta_{6}\cdot(T_{i,n}^2\cdot(T_{e,n}))+\beta_{7}\cdot(T_{i,n}\cdot(T_{e,n}^2))
+\end{equation}\]</span></p>
+<p><span class="math display">\[\begin{equation}
+\forall n \in \{1,\ldots,N\}
 \end{equation}\]</span></p>
 <p>where:</p>
 <ul>
 <li><span class="math inline">\(Q_{MAX,n}\)</span> is the maximum thermal power that the heat pump can exchange within the building.</li>
-<li><span class="math inline">\(T_{i, n}\)</span> is the indoor temperature setpoint.</li>
+<li><span class="math inline">\(T_{i, n}\)</span> is the indoor air temperature setpoint.</li>
 <li><span class="math inline">\(T_{e, n}\)</span> is the outdoor temperature.</li>
 </ul>
-<p>At the same time, the efficiency depends on the Energy Input Ratio (EIR), which is also modeled with a bi-quadratic function varying with indoor and outdoor temperatures:</p>
+<p>At the same time, the efficiency depends on the Energy Input Ratio (EIR), which is also modeled with a polynomial function of indoor and outdoor temperatures:</p>
 <p><span class="math display">\[\begin{equation}
-\eta_{n}=q+γ_{1}∗T_{i,n}+γ_{2}∗T_{i,n}^2+γ_{3}∗T_{e,n}+γ_{4}∗T_{e,n}^2+γ_{5}∗T_{i,n}∗T_{e,n}+γ_{6}∗T_{i,n}^2∗T_{e,n}+γ_{7}∗T_{i,n}∗T_{e,n}^2
+EIR_{n}=q+\gamma_{1}\cdot(T_{i,n})+\gamma_{2}\cdot(T_{i,n}^2)+\gamma_{3}\cdot(T_{e,n})+\gamma_{4}\cdot(T_{e,n}^2)+\gamma_{5}\cdot(T_{i,n}\cdot(T_{e,n}))+\gamma_{6}\cdot(T_{i,n}^2\cdot(T_{e,n}))+\gamma_{7}\cdot(T_{i,n}\cdot(T_{e,n}^2))
 \end{equation}\]</span></p>
 <p><span class="math display">\[\begin{equation}
-𝜂_{n}=\frac{𝜂_{NOM}}{EIR_{n}}   
-
+\eta_{n}=\frac{\eta_{NOM}}{EIR_{n}}   
 \end{equation}\]</span></p>
-<p>where <span class="math inline">\(𝜂_{NOM}\)</span> is the nominal efficiency, equal to the nominal COP (in heating mode) or EER (in cooling mode) of the heat pump system. The electrical consumption of the heat pump (<span class="math inline">\(𝐸_{𝑝𝑑𝑐,𝑛}\)</span>) necessary to meet the thermal demand of the building is calculated, at each time step, according to the following relation:</p>
 <p><span class="math display">\[\begin{equation}
-E_{pdc,n} = \frac{Q_{th,n}}{\eta_{n}}*\frac{24}{N_{day}}
+\forall n \in \{1,\ldots,N\}
+\end{equation}\]</span></p>
+<p>where <span class="math inline">\(\eta_{NOM}\)</span> is the nominal efficiency, equal to the nominal COP (in heating mode) or EER (in cooling mode) of the heat pump. The electrical energy consumption of the heat pump (<span class="math inline">\(𝐸_{𝑝𝑑𝑐,n}\)</span>) necessary to meet the thermal loads of the building is calculated, at each simulation time step, according to the following relation:</p>
+<p><span class="math display">\[\begin{equation}
+E_{pdc,n} = \frac{Q_{th,n}}{\eta_{n}}\cdot(\frac{24}{N_{day}})
+\end{equation}\]</span></p>
+<p><span class="math display">\[\begin{equation}
+\forall n \in \{1,\ldots,N\}
 \end{equation}\]</span></p>
 <p>where:</p>
 <ul>
-<li><span class="math inline">\(E_{pdc,n}\)</span> is the electrical consumption of the heat pump at time step <span class="math inline">\(n\)</span>.</li>
-<li><span class="math inline">\(Q_{th,n}\)</span> is the thermal power exchanged within the building at time step <span class="math inline">\(n\)</span>.</li>
-<li><span class="math inline">\(\eta_{n}\)</span> is the efficiency of the heat pump at time step <span class="math inline">\(n\)</span>.</li>
+<li><span class="math inline">\(E_{pdc,n}\)</span> is the electrical energy consumption of the heat pump at simulation time step <span class="math inline">\(n\)</span>.</li>
+<li><span class="math inline">\(Q_{th,n}\)</span> is the thermal power exchanged within the building at simulation time step <span class="math inline">\(n\)</span>.</li>
+<li><span class="math inline">\(\eta_{n}\)</span> is the efficiency of the heat pump at simulation time step <span class="math inline">\(n\)</span>.</li>
 </ul>
+<p>At each simulation time step <span class="math inline">\(n\)</span>, the thermal power <span class="math inline">\(Q_{th,n}\)</span> is equal to the heat pump supply <span class="math inline">\(\Phi_{HC,nd,n}\)</span> unless the latter exceeds the maximum capacity <span class="math inline">\(Q_{MAX,n}\)</span>; in that case, <span class="math inline">\(Q_{th,n}\)</span> is limited to <span class="math inline">\(Q_{MAX,n}\)</span>.</p>
 </section>
 <section id="references" class="level2">
 <h2 class="anchored" data-anchor-id="references">References</h2>
 <ul>
-<li><p>Serafini, P., Morandini, E., Brugnetti, E., Rollo, A., Angelucci, V. and Zulianello M., «Demand side management optimization of heat pumps in energy community: financial benefits,» Smart Energy, vol.&nbsp;22, 2026.</p></li>
-<li><p>UNI EN ISO, «Norma UNI EN ISO 13790 Calcolo del fabbisogno di energia per il riscaldamento e il raffrescamento,» 2008.</p></li>
+<li><p>Serafini, P., Morandini, E., Brugnetti, E., Rollo, A., Angelucci, V. and Zulianello M., «Demand side management optimization of heat pumps in energy community: financial benefits,» Smart Energy, vol.&nbsp;22, 2026, DOI: 10.1016/j.segy.2026.100243.</p></li>
+<li><p>UNI EN ISO, «UNI EN ISO 13790: Energy performance of buildings — Calculation of energy use for space heating and cooling,» 2008.</p></li>
 </ul>
 
 

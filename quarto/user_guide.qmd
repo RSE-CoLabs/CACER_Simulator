@@ -1,5 +1,6 @@
 ---
 title: "USER GUIDE"
+output-dir: docs
 ---
 
 The core mission of CACER Simulator project is to provide open, reliable, interoperable, and benchmark implementations of renewable energy community system models, with the aim of advancing research, development, and deployment of sustainable energy solutions in Italy and beyond. With this mission, RSE seeks to foster collaboration, innovation, and knowledge sharing among researchers, developers, and practitioners in the field of renewable energy communities and energy transition, ultimately contributing to the broader goal of a sustainable and resilient energy system with informative insights for stakeholders and decision-makers.
