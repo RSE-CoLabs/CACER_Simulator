@@ -942,24 +942,25 @@ def initialize_load_flow_simulator():
         suppress_printing(modify_user_CACER_xlsx)
         pbar.update(1)
 
-        #---------------------------------------------------------------------------------------------
-        # 3. Extract users and plant data
-        #---------------------------------------------------------------------------------------------
+        try:
+            #---------------------------------------------------------------------------------------------
+            # 3. Extract users and plant data
+            #---------------------------------------------------------------------------------------------
 
-        pbar.set_description("3. Extract users and plant data")
-        suppress_printing(generate_users_yml, base=36)
-        suppress_printing(generate_plant_yml) 
-        suppress_printing(membership_matrix)
-        suppress_printing(plant_operation_matrix)
-        pbar.update(1)
+            pbar.set_description("3. Extract users and plant data")
+            suppress_printing(generate_users_yml, base=36)
+            suppress_printing(generate_plant_yml)
+            suppress_printing(membership_matrix)
+            suppress_printing(plant_operation_matrix)
+            pbar.update(1)
+        finally:
+            #---------------------------------------------------------------------------------------------
+            # 4. Restore CACER simulator
+            #---------------------------------------------------------------------------------------------
 
-        #---------------------------------------------------------------------------------------------
-        # 4. Restore CACER simulator
-        #---------------------------------------------------------------------------------------------
-
-        pbar.set_description("4. Restore CACER simulator")
-        suppress_printing(restore_user_CACER_xlsx)
-        pbar.update(1)
+            pbar.set_description("4. Restore CACER simulator")
+            suppress_printing(restore_user_CACER_xlsx)
+            pbar.update(1)
 
         #---------------------------------------------------------------------------------------------
         # 5. Emulate domestic users load profile

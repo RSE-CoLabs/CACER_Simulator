@@ -209,12 +209,26 @@ def create_lines(network):
     config = yaml.safe_load(open("config.yml", 'r'))
     filename = config["filename_data"]
     line_data = pd.read_excel(filename, sheet_name = "branch(line)")
+    switch_data = pd.read_excel(filename, sheet_name = "switch")
+    switched_bus_pairs = {
+        frozenset((row["bus name"], row["element"]))
+        for _, row in switch_data.iterrows()
+        if row["et"] == "b"
+    }
 
     # drop all previous elements
     network.line.drop(network.line.index, inplace=True)
 
     # adding lines to the network
     for k in range(len(line_data)):
+        r_ohm = line_data["r [ohm]"][k]
+        x_ohm = line_data["x [ohm]"][k]
+        bus_pair = frozenset((line_data["name from"][k], line_data["name to"][k]))
+
+        if r_ohm == 0 and x_ohm == 0:
+            if bus_pair in switched_bus_pairs:
+                continue
+            raise ValueError(f"Zero-impedance line {line_data['name'][k]} has no equivalent bus switch")
 
         # indexes of the buses to which the line is connected
         From_Bus = network.bus[
@@ -233,8 +247,8 @@ def create_lines(network):
                                     
                                     length_km = 1.0, # length of the line in km (this need to be change in future!)
                                     
-                                    r_ohm_per_km = line_data["r [ohm]"][k], # line resistance in ohm per km
-                                    x_ohm_per_km = line_data["x [ohm]"][k], # line reactance in ohm per km
+                                    r_ohm_per_km = r_ohm, # line resistance in ohm per km
+                                    x_ohm_per_km = x_ohm, # line reactance in ohm per km
                                     
                                     c_nf_per_km = 0.0, # line capacitance in nano Farad per km
                                     

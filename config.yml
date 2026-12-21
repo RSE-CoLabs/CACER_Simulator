@@ -30,9 +30,6 @@ battery_derating_factor: 0.0000635 # derating factor for energy storing capacity
 # mercato
 market_scenario: dossier_rivisto_2 # mettere una delle tipologie di scenario possibili, vedere file fornitori.yml (pensare se modificarne il nome)
 
-# load_emulator versione 
-load_emulator_version: version_1 # it is possible to select two different versions of the load_emulator: version_1 (simplified) and version_2 (advanced)
-
 ###########
 # filename
 ###########
@@ -84,15 +81,6 @@ filename_load_profiles_ls: files\\energy\\input\\load_emulator\\profiles_ls.csv
 filename_usage_probability: files\\energy\\input\\load_emulator\\input_emulator_v1\\appliance_usage_probability_v1.xlsx
 filename_appliance: files\\energy\\input\\load_emulator\\appliances\\washing machine.csv
 filename_appliances_load: files\\energy\\input\\load_emulator\\input_emulator_v1\\appliance_load_profile_v1.xlsx
-
-# filename energy\\input\\load_emulator (versione 2.0)
-filename_metadata_v2: files\\energy\\input\\load_emulator\\input_emulator_v2\\0. metadata_load_emulator_v2.xlsx
-filename_usage_probability_v2: files\\energy\\input\\load_emulator\\input_emulator_v2\\1. usage_probability_v2.xlsx
-filename_multi_usage_probability_v2: files\\energy\\input\\load_emulator\\input_emulator_v2\\2. multi_usage_probability_v2.xlsx
-filename_appliances_load_profiles_v2: files\\energy\\input\\load_emulator\\input_emulator_v2\\3. appliances_load_profiles_v2.xlsx
-filename_base_load_profiles_v2: files\\energy\\input\\load_emulator\\input_emulator_v2\\4. base_load_profiles_v2.xlsx
-filename_emulated_appliance_load_profile_v2: files\\energy\\input\\
-filename_boiler_profiles_v2: files\\energy\\input\\load_emulator\\input_emulator_v2\\5. boiler_profiles_v2.xlsx
 
 # filename incentives
 filename_CACER_incentivi: files\\incentives\\CACER_incentivi.csv

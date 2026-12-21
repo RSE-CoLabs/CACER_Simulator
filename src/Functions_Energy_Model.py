@@ -1,6 +1,5 @@
 from src.Functions_General import (check_file_status, clear_folder_content, add_to_recap_yml, check_folder_exists, get_calendar, location_italian_to_english)
 from src.Functions_Load_Emulator_and_DSM import *
-from src.Functions_Load_Emulator_v2 import *
 
 import pandas as pd
 import numpy as np
@@ -1959,29 +1958,12 @@ def CACER_injected_energy_optimizer():
 ###############################################################################################################################
 
 def run_load_emulator():
-    
-    config = yaml.safe_load(open("config.yml", 'r'))
-    load_emulator_version = config['load_emulator_version']
+    flag_last_dict = False # if false we create the appliance start time dictionary; if true we import the last one created (default: False)
+    flag_optDSM = False # if true we simulate the optimized DSM case (default: False)
+    flag_all_appliance = True # if true we use all appliance for the load profile emulation (default: True)
+    flag_daily_activation = True # if false we dont'use a daily usage activation for some specified appliances (only washing machine at the moment, default: True)
+    flag_multi_use = True # if true we activate the possibility to have multiple activations for the selected appliances during the day (default: True)
 
-    if load_emulator_version == 'version_1':
-
-        flag_last_dict = False # if false we create the appliance start time dictionary; if true we import the last one created (default: False)
-        flag_optDSM = False # if true we simulate the optimized DSM case (default: False)
-        flag_all_appliance = True # if true we use all appliance for the load profile emulation (default: True)
-        flag_daily_activation = True # if false we dont'use a daily usage activation for some specified appliances (only washing machine at the moment, default: True)
-        flag_multi_use = True # if true we activate the possibility to have multiple activations for the selected appliances during the day (default: True)
-
-        run_load_emulator_v1(flag_last_dict, flag_optDSM, flag_all_appliance, flag_daily_activation, flag_multi_use)
-
-    elif load_emulator_version == 'version_2':
-
-        show_results = False
-        save_all_results = True
-        
-        run_load_emulator_v2(show_results, save_all_results)
-
-    else:
-
-        print(red('Selected load emulator version is not correct!'))
+    run_load_emulator_v1(flag_last_dict, flag_optDSM, flag_all_appliance, flag_daily_activation, flag_multi_use)
 
 ###################################################################################################################

@@ -121,7 +121,6 @@ check_venv_kernel(venv_name='.venv')
 - `0. Tutorial_CACER_simulator.ipynb`: tutorial version of the main CACER simulator notebook.
 - `1. Tutorial_photovoltaic_simulator.ipynb`: standalone photovoltaic productivity tutorial notebook.
 - `2. Tutorial_domestic_load_emulator_v1.ipynb`: tutorial notebook for the first domestic load profile emulator.
-- `3. Tutorial_domestic_load_emulator_v2.ipynb`: tutorial notebook for the second domestic load profile emulator.
 - `4. Tutorial_power_flow_simulator.ipynb`: notebook for load-flow and grid-oriented analyses.
 - `5. Reporting.ipynb`: notebook used to generate simulation reports.
 - `users CACER.xlsx`: example Excel file with user data.

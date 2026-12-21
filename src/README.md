@@ -10,7 +10,6 @@ The `src/` folder contains the Python implementation of the CACER Simulator modu
 - `Functions_Grid_Simulator_1.py`: grid simulation routines for preparing and running power-flow analyses.
 - `Functions_Grid_Simulator_2.py`: additional grid simulation utilities and post-processing routines.
 - `Functions_Load_Emulator_and_DSM.py`: load profile emulation and demand-side management workflows.
-- `Functions_Load_Emulator_v2.py`: updated load emulator implementation with additional appliance/profile handling.
 - `setup_venv.py`: helper script for setting up the project virtual environment.
 - `__init__.py`: package initializer for importing modules from `src`.
 

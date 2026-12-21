@@ -1288,7 +1288,7 @@ def suppress_printing_keep_tqdm(func, *args, **kwargs):
 # we add to "user CACER.xlsx" file all parameter for CER and noCER users that are listed in config["filename_data"] file
 def modify_user_CACER_xlsx():
 
-    global num_rows_cacer_file_bkp # we save this parameter in way to restore the "user CACER.xlsx" file after the creation of all yaml files
+    global num_rows_cacer_file_bkp, flag_cacer_file_bkp, num_cacer_file_bkp
     
     config = yaml.safe_load(open("config.yml", 'r'))
     filename_users_CACER_xls = config['filename_users_CACER_xls'] # si importa il nome del file .xls contenente gli utenti da simulare (tutte le tipologie di utenza!)
@@ -1303,6 +1303,8 @@ def modify_user_CACER_xlsx():
 
     num_rows_cacer_file = len(user_CACER_df.index)  
     num_rows_cacer_file_bkp = num_rows_cacer_file # we save this parameter in way to restore the "user CACER.xlsx" file after the creation of all yaml files
+    flag_cacer_file_bkp = user_CACER_df["flag"].tolist()
+    num_cacer_file_bkp = user_CACER_df["num"].tolist()
 
     wb.sheets["Utenti"].range("B2:B" + str(num_rows_cacer_file + 1)).clear_contents() # clearing contents for the column "flag", we considered the real number of rows
     wb.sheets["Utenti"].range("D2:D" + str(num_rows_cacer_file + 1)).clear_contents() # clearing contents for the column "num", we considered the real number of rows
@@ -1313,6 +1315,9 @@ def modify_user_CACER_xlsx():
     load_df = pd.read_excel(filename, sheet_name="load")
     n = load_df.columns.get_loc('flag')
     load_df = load_df.iloc[:, n:]
+    load_df = load_df.rename(columns={"Location": "location"})
+    target_columns = [column for column in user_CACER_df.columns if column != "number_type_id"]
+    load_df = load_df.reindex(columns=target_columns)
 
     num_rows = len(load_df.index) # number of load to import inside the "user CACER.xlsx" file
 
@@ -1347,6 +1352,8 @@ def restore_user_CACER_xlsx():
     
     range = str(num_rows_cacer_file_bkp + 2) + ":" + str(num_rows + 1) # define range of values to clean
     wb.sheets["Utenti"].range(range).api.Delete(DeleteShiftDirection.xlShiftUp) # clean values in excel file
+    wb.sheets["Utenti"].range("B2").options(transpose=True).value = flag_cacer_file_bkp
+    wb.sheets["Utenti"].range("D2").options(transpose=True).value = num_cacer_file_bkp
 
     wb.save()
     wb.close()
