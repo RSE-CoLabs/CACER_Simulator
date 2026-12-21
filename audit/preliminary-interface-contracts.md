@@ -5,9 +5,9 @@
 | Section / scope | `CENTRAL` - producer/consumer contracts across the whole simulator |
 | Audit step(s) | Step 1: Repository Decomposition and Audit Scope |
 | Owner / reviewer | Audit coordinator role; joint interface reviewers are the assigned producer and consumer section owners |
-| Source baseline | Commit `e62b6cb92ecbc323edc60035063285b565fc7375` plus authorized working-tree baseline interventions |
+| Source baseline | Commit `d3df39947264eabfadfe27d39160a7741dcabf62`, pushed to `origin/temp` |
 | Environment | Windows host; Python 3.11.9 `.venv`; complete main and grid baseline executions passed |
-| Artifact status | Accepted as preliminary contracts by the audit coordinator on 2026-12-21; scientific verification remains open |
+| Artifact status | Approved as the Gate A preliminary contracts by audit coordinator Giulia Giacomini on 2026-12-21; scientific verification remains open |
 | Last updated | 2026-12-21 |
 
 These are preliminary contracts reconstructed from names, comments, configuration, and direct code observations. Units and intended semantics marked **unknown** must be confirmed by the producer and consumer owners; they are not inferred from variable names alone.
@@ -62,7 +62,7 @@ Runtime support status: `PASS` for dependency availability, configuration/calend
 
 ## Gate A approval record
 
-The unresolved unit/sign/time semantics in `INT-02`, `INT-04`, `INT-06`, `INT-07`, `INT-11`, and `INT-12` block later scientific conclusions, not technical completion of Step 1. Gate A may pass with these fields explicitly open if the coordinator and affected owners agree that they are the preliminary contracts to be investigated.
+The unresolved unit/sign/time semantics in `INT-02`, `INT-04`, `INT-06`, `INT-07`, `INT-11`, and `INT-12` block later scientific conclusions, not technical completion of Step 1. Gate A passed on 2026-12-21 with these fields explicitly retained for investigation by the assigned researchers and joint interface reviewers during Steps 2-10.
 
 | Required decision | Status |
 |---|---|

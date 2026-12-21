@@ -5,14 +5,14 @@
 | Section / scope | `CENTRAL` - common baseline for the whole CACER Simulator |
 | Audit step(s) | Step 1: Repository Decomposition and Audit Scope |
 | Owner / reviewer | Audit coordinator role; section researchers and joint interface reviewers assigned in `repository-functional-map.md` and `preliminary-interface-contracts.md` |
-| Source baseline | Commit `e62b6cb92ecbc323edc60035063285b565fc7375` plus authorized working-tree baseline interventions recorded below |
+| Source baseline | Commit `d3df39947264eabfadfe27d39160a7741dcabf62`, pushed to `origin/temp` |
 | Environment | Windows; Python 3.11.9 in `.venv`; pinned requirements installed; complete main and grid notebooks executed successfully |
-| Artifact status | Draft; not reviewed or approved by a named human |
+| Artifact status | Approved by audit coordinator Giulia Giacomini on 2026-12-21; Gate A passed |
 | Last updated | 2026-12-21 |
 
 ## Baseline definition
 
-The generated reference baseline uses the commit above plus the authorized working-tree interventions required to make the approved scenario executable:
+The generated reference baseline uses the committed revision above:
 
 - Main configuration: `config.yml`
 - Simulation start: `2026-01-01`
@@ -43,9 +43,9 @@ The responsible human approved the committed `config.yml` values as the referenc
 - Market, incentive, PZO, RID, and report configuration files.
 - Building and heat-pump YAML configurations under `src/hvac_functions/config/`.
 
-### Generated outputs at the reference commit and working tree
+### Generated outputs from the reference baseline
 
-The analyzed commit contains no completed baseline run. The authorized working tree now contains a complete generated baseline:
+Execution of the committed baseline produced:
 
 - Calendars and registries referenced by `config.yml`, including `files/general/calendar.csv`, `files/general/monthly_calendar.csv`, and several registry files.
 - PV output files under `files/gen_pv/`.
@@ -63,18 +63,18 @@ The initial path inventory found 54 absent configured file/folder literals. Succ
 | Item | Recorded value |
 |---|---|
 | Host | Windows |
-| Git revision | `e62b6cb92ecbc323edc60035063285b565fc7375` |
+| Git revision | `d3df39947264eabfadfe27d39160a7741dcabf62` |
 | Declared Python | 3.11 (`README.md`) |
 | Dependency declaration | `requirements.txt` with pinned packages including pandas, numpy, pvlib, pandapower, PuLP, xlwings, PyYAML, pytest |
 | Actual interpreter check | `.venv\Scripts\python.exe --version` -> `Python 3.11.9` |
 | Configuration | `config.yml` defaults plus approved DSM/BESS changes in `users CACER.xlsx` |
 | Randomness | Load/HVAC code contains random generation; no explicit seed was configured, so generated numeric values are not yet a deterministic regression oracle |
-| Baseline outputs | Generated successfully in the working tree and preserved executed notebooks |
+| Baseline outputs | Generated successfully from the committed baseline and preserved executed notebooks |
 | Test suite | No tracked test directory or test-like Python files observed |
 
-### Working-tree baseline identity
+### Committed baseline identity
 
-The baseline is reproducible from base commit `e62b6cb92ecbc323edc60035063285b565fc7375` plus the authorized local changes. Until those changes are committed, the following SHA-256 values identify the principal executable inputs:
+The executable inputs are fixed by commit `d3df39947264eabfadfe27d39160a7741dcabf62`, synchronized with `origin/temp`. The following SHA-256 values additionally identify the principal executable inputs:
 
 | File | SHA-256 |
 |---|---|
@@ -114,12 +114,7 @@ Principal evidence hashes:
 
 `RUN-04`, `RUN-05`, and `RUN-07` preserve superseded failed-attempt evidence and are not active issues or Gate A blockers. Authorized interventions removed stale v2 references, corrected the reporting filename, aligned grid user columns by name, represented redundant zero-impedance branches through their existing switches, and made workbook restoration failure-safe. `RUN-06`, `RUN-08`, and `RUN-09` confirm their current resolution and technical baseline completion. Successful execution does not independently verify scientific correctness.
 
-## Baseline decisions required from the coordinator
-
-### Blocking for Gate A
-
-1. Accept the exact working-tree baseline identified above, or commit it and replace the working-tree identity with the resulting Git revision.
-2. Record the responsible human approver and date.
+## Gate A decisions and Stage B authorization
 
 Completed Gate A decisions:
 
@@ -129,6 +124,8 @@ Completed Gate A decisions:
   - Grid functionality is adequately exercised for the Step 1 baseline.
   - End-to-end integration between the two-user CACER case and the grid model is not yet demonstrated.
   - That integration remains assigned to the ENERGY-GRID interface audit and centralized reconciliation in Steps 9-10.
+- The approved baseline was committed as `d3df39947264eabfadfe27d39160a7741dcabf62` and pushed to `origin/temp`.
+- Audit coordinator Giulia Giacomini approved Gate A on 2026-12-21 and authorized the assigned researchers to proceed independently with Steps 2-8 for their sections. Joint interfaces and consequential cross-section findings remain subject to the coordination rules in the Preliminary Interface Contracts and audit governance.
 
 ### Non-blocking follow-up
 
@@ -150,5 +147,5 @@ Completed Gate A decisions:
 
 ## Step 1 handoff and exit gate
 
-**Proposed status: CONDITIONALLY COMPLETE — READY FOR HUMAN GATE A DECISION.** All technical Step 1 checks and required deliverables are complete. Section scopes, assignments, exclusions, joint-review duties, preliminary contracts, and the composite baseline boundary have been accepted. The only remaining blocking work is the two human decisions listed above. Independent expected results, seed policy, remaining-path classification, documentation cleanup, scientific investigation of preliminary-contract unknowns, and two-user ENERGY-GRID integration are explicitly assigned to later audit work and do not block Gate A. No Step 2 section audit is authorized until the responsible coordinator records approval.
+**Status: COMPLETE — GATE A PASSED.** All Step 1 checks and required deliverables are complete and approved against commit `d3df39947264eabfadfe27d39160a7741dcabf62`. Assigned researchers may proceed independently with Steps 2-8 for their sections. Independent expected results, seed policy, remaining-path classification, documentation cleanup, scientific investigation of preliminary-contract unknowns, and two-user ENERGY-GRID integration remain explicit later-step work and do not block Stage B.
 

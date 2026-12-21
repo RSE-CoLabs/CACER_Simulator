@@ -5,14 +5,14 @@
 | Section / scope  | `CENTRAL` - whole CACER Simulator, repository decomposition and Step 1 scope                                                                                                        |
 | Audit step(s)    | Step 1: Repository Decomposition and Audit Scope                                                                                                                                      |
 | Owner / reviewer | Audit coordinator role owns centralized coordination; section researchers are assigned in Section 3                                                                                 |
-| Source baseline  | Git commit `e62b6cb92ecbc323edc60035063285b565fc7375` plus authorized working-tree baseline interventions documented in `reference-baseline.md` |
+| Source baseline  | Git commit `d3df39947264eabfadfe27d39160a7741dcabf62`, pushed to `origin/temp` |
 | Environment      | Windows host; Python 3.11.9 installed at `C:\Users\Giacomini\AppData\Local\Programs\Python\Python311`; repository virtual environment `.venv` created and requirements installed. |
-| Artifact status  | Draft; not reviewed or approved by a named human                                                                                                                                      |
+| Artifact status  | Approved by audit coordinator Giulia Giacomini on 2026-12-21; Gate A passed                                                                                                           |
 | Last updated     | 2026-12-21                                                                                                                                                                            |
 
 ## 1. Repository inventory
 
-The reference commit contains 269 tracked files. The authorized working tree removes two obsolete v2-only Python scripts, leaving 28 retained Python files and 5 notebooks. There is no tracked `tests/` directory or test-like Python path. The README describes a `documentation/` tree, but no such tracked tree exists at the reference commit.
+The reference commit contains the authorized removal of two obsolete v2-only Python scripts, leaving 28 retained Python files and 5 notebooks. There is no tracked `tests/` directory or test-like Python path. The README describes a `documentation/` tree, but no such tracked tree exists at the reference commit.
 
 | Area                                   | Contents and responsibility                                                                                                                                                                                                         |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -53,12 +53,12 @@ The following bounded diagnostics were executed against the proposed baseline:
 | Calendar baseline calculation | `.venv\Scripts\python.exe -c "...pd.date_range..."`; `files/general/fasce.csv`    | `PASS` for independent calculation: 35,040 15-minute timestamps from `2026-01-01 00:00:00` through `2026-12-31 23:45:00`; 1,152 timestamp-level Italian holiday flags         |
 | Initial package import smoke test (historical) | `.venv\Scripts\python.exe -c "importlib.import_module(...)"`; all principal modules | `RESOLVED` by the post-cleanup package import: the initial attempt failed with `ModuleNotFoundError: No module named 'src.Functions_Load_Emulator_v2'` |
 | Initial baseline notebook execution (historical) | `.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute "0. Tutorial_CACER_simulator.ipynb" ...`; committed `config.yml` | `RESOLVED` by the complete main baseline: the initial attempt stopped in the import cell at `src/Functions_Energy_Model.py:3` before simulation |
-| Post-cleanup package import | `.venv\Scripts\python.exe -c "import src; import src.Functions_Energy_Model, ..."`; working tree after authorized stale-reference removal | `PASS`: principal simulator modules import successfully |
+| Post-cleanup package import | `.venv\Scripts\python.exe -c "import src; import src.Functions_Energy_Model, ..."`; committed baseline after authorized stale-reference removal | `PASS`: principal simulator modules import successfully |
 | Post-cleanup baseline retry (historical) | Same notebook execution command; 600-second cell timeout | `RESOLVED` by the complete main baseline: the retry advanced beyond imports but stopped at the obsolete `%run Reporting.ipynb` invocation |
 | Complete main baseline | Main notebook via nbconvert; approved DSM/BESS inputs | `PASS`: 28 executed cells, no errors; DSM, HVAC, BESS, finance, and reporting outputs generated |
 | Complete grid baseline | Grid notebook via nbconvert; example network and generated POD profiles | `PASS`: 6 executed cells, no errors; 8,760 timesteps, zero non-convergence, result pickle generated |
 
-The failed attempts remain recorded for traceability. Authorized working-tree interventions resolved the import, reporting, grid-schema, zero-impedance representation, and workbook-restoration blockers. Complete baseline execution now passes.
+The failed attempts remain recorded for traceability. Authorized baseline interventions resolved the import, reporting, grid-schema, zero-impedance representation, and workbook-restoration blockers. Complete baseline execution now passes.
 
 ## 3. Functional sections, ownership, profile, and criticality
 
@@ -129,6 +129,14 @@ The main baseline uses two active CACER users. The configured grid workflow is a
 | Record revision, environment, configurations, datasets, outputs                                   | `PASS` | Revision plus authorized changes, environment, exact inputs, executed notebooks, and generated outputs are recorded |
 | Assign researchers and interfaces requiring joint review                                          | `PASS` | Researchers are assigned in Section 3; each interface is jointly assigned to its producer and consumer section owners in `preliminary-interface-contracts.md` |
 
-## 7. Proposed Step 1 gate
+## 7. Step 1 exit gate and Stage B authorization
 
-**Proposed status: CONDITIONALLY COMPLETE — READY FOR HUMAN GATE A DECISION.** All technical Step 1 checks and required deliverables are complete. The audit coordinator approved the section scopes, assignments, exclusions, and joint-review duties and accepted `INT-01` through `INT-12` and the composite baseline boundary on 2026-12-21, with their unknowns and ENERGY-GRID integration retained for later investigation. Approval still requires acceptance of the recorded working-tree baseline identity followed by recording the responsible approver. Independent expected results and random-seed policy are non-blocking follow-up controls for later verification/testing. No later audit step is authorized by this document.
+**Status: COMPLETE — GATE A PASSED.** Audit coordinator Giulia Giacomini approved the Step 1 artifacts and baseline at commit `d3df39947264eabfadfe27d39160a7741dcabf62` on 2026-12-21. The commit is synchronized with `origin/temp`.
+
+Assigned researchers are authorized to proceed independently with Steps 2-8 for their sections:
+
+- Enrico: `GEN`, `HVAC`
+- Giulia: `LOAD`, `GRID`
+- Federico: `PV`, `ENERGY`, `FIN`, `REPORT`
+
+Researchers must retain the approved baseline and preliminary contracts, coordinate the assigned joint interfaces, and escalate consequential cross-section findings to the audit coordinator. Independent expected results, random-seed policy, documented contract unknowns, and two-user ENERGY-GRID integration remain later-step audit work; they do not reopen Gate A unless new evidence invalidates the baseline.
