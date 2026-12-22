@@ -3,12 +3,12 @@
 | Field            | Value                                                                                                                                                                         |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Section / scope  | `LOAD` - retained v1 appliance-level demand emulation, user profiles, and DSM optimizer                                                                                     |
-| Audit step(s)    | Step 2: Execution and Data Flow Reconstruction                                                                                                                                |
+| Audit step(s)    | Steps 2–3: Execution and Data Flow Reconstruction; Obsolete and Non-Essential Code Identification                                                                             |
 | Owner / reviewer | Giulia Giacomini |
-| Source baseline  | Git commit `f3c9c3aea4da9823455fd1022b34209369e7a0a3`; executable source is unchanged from the approved Step 1 baseline commit `d3df39947264eabfadfe27d39160a7741dcabf62` |
+| Source baseline  | Git commit `78b40e4b64f0b9fa78ec01a18b8e1947920ad7c2`; LOAD executable source is unchanged from the reviewed Step 2 revision `f3c9c3aea4da9823455fd1022b34209369e7a0a3` and the approved Step 1 baseline commit `d3df39947264eabfadfe27d39160a7741dcabf62` |
 | Environment      | Windows; approved `.venv` Python 3.11.9 baseline; configuration `config.yml`; retained load-emulator v1 workbooks and DSM optimizer data                                  |
-| Artifact status | Reviewed; Step 2 gate confirmed `CONDITIONALLY COMPLETE` by Giulia Giacomini on 2026-12-21 |
-| Last updated     | 2026-12-21                                                                                                                                                                    |
+| Artifact status | Reviewed; Step 2 gate confirmed `CONDITIONALLY COMPLETE` by Giulia Giacomini on 2026-12-21; Step 3 gate confirmed `COMPLETE` by Giulia Giacomini on 2026-12-22 |
+| Last updated    | 2026-12-22                                                                                                                                                                    |
 
 ## 1. Approved boundary and operating modes
 
@@ -34,9 +34,15 @@ On 2026-12-21, the responsible researcher requested an additional baseline execu
 
 On 2026-12-21, the responsible researcher required the Step 2 baseline evidence to include the ARERA, real-profile, and workbook-based load providers, with encountered issues routed to later decluttering or debugging. This is recorded as `REQUIREMENT LOAD-REQ-04`. ARERA evidence is reused from the approved Step 1 baseline; isolated real-profile and workbook-provider executions were added during Step 2.
 
-On 2026-12-21, the responsible researcher accepted the recommendation that reuse of previously generated appliance start-time dictionaries (`flag_last_dict=True`) is not required for the minimum baseline. This is recorded as `REQUIREMENT LOAD-REQ-05`. The path is retained as decluttering candidate `LOAD-D02` pending Step 3 reference/dependency checks. If an explicit requirement for replaying identical appliance schedules is established later, this decision must be reviewed; otherwise seeded execution under `LOAD-REQ-02`/`LOAD-B01` is the required reproducibility mechanism.
+On 2026-12-21, the responsible researcher initially accepted the recommendation that reuse of previously generated appliance start-time dictionaries (`flag_last_dict=True`) was not required for the minimum baseline. This was recorded as `REQUIREMENT LOAD-REQ-05`. The later decision `LOAD-REQ-08` supersedes its decluttering implication: dictionary replay is a supported scenario alternative and must be preserved. Seeded execution under `LOAD-REQ-02`/`LOAD-B01` remains the required mechanism for reproducible baseline generation.
 
 On 2026-12-21, the responsible researcher established the LOAD missing-data convention recorded as `REQUIREMENT LOAD-REQ-06`: numeric zero is a valid consumption value, while `NaN` values and absent expected timestamps represent missing data. Implementations and tests must not interpret zero as missing or silently replace missing data with zero. The specific approved response to missing data (for example, rejection or an explicitly defined preprocessing method) remains a later scientific/data-handling decision.
+
+On 2026-12-22, the responsible researcher approved deletion of DSM and all code and data paths whose sole purpose is DSM, including simple DSM, optimized DSM, the DSM optimizer adapter/package, DSM-only output generation, and DSM-only persisted intermediates. This is recorded as `REQUIREMENT LOAD-REQ-07`. The decision authorizes later decluttering classification only; it does not authorize source deletion during this audit.
+
+On 2026-12-22, the responsible researcher confirmed that `flag_last_dict=True` dictionary replay and `flag_all_appliance=False` reduced-appliance simulation are supported scenario alternatives and must not be treated as decluttering candidates. The researcher also confirmed that there are no external workflows using `extract_single_appliance_df()`, so its lack of any simulator caller is sufficient to classify it for later removal. This is recorded as `REQUIREMENT LOAD-REQ-08`.
+
+On 2026-12-22, the responsible researcher accepted `LOAD-D06`, `LOAD-D07`, and `LOAD-D08` as later removal candidates. Together with the prior decisions for `LOAD-D01` and `LOAD-D05`, this resolves all Step 3 candidate-classification decisions. This is recorded as `REQUIREMENT LOAD-REQ-09`; it approves the register and Step 3 exit gate but does not authorize source or data deletion during the audit.
 
 ## 2. Entry points and execution sequence
 
@@ -147,7 +153,7 @@ The preserved Step 1 baseline execution also records 28 main notebook cells with
 | Path / question                | Evidence                                                                                                                                                                                         | Classification and impact                                                                                                                                                                                                   |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `delta_t == "1H"`            | `config.yml` permits `"1H"`; emulator allocates and samples fixed 96 quarter-hour slots (`Functions_Load_Emulator_and_DSM.py:307-308`, `create_appliance_start_time`)                    | `REQUIREMENT LOAD-REQ-03`. Execute and document the additional 1-hour baseline mode before deciding whether the mode is supported, stale, or requires debugging/decluttering action. |
-| `flag_last_dict=True`        | `load_profile_emulator()` imports `all_user_appliance_start_time_dict.pkl` without validating calendar, users, timestep, workbook inputs, or emulator version                                                                                                                   | Outside the minimum baseline under `LOAD-REQ-05`; decluttering candidate `LOAD-D02`. Seeded execution under `LOAD-B01` replaces this path as the baseline reproducibility mechanism. |
+| `flag_last_dict=True`        | `load_profile_emulator()` imports `all_user_appliance_start_time_dict.pkl` without validating calendar, users, timestep, workbook inputs, or emulator version | Supported scenario alternative under `LOAD-REQ-08`; preserve the branch and persisted dictionary. Compatibility validation remains a later verification/debugging concern, not a decluttering candidate. |
 | `flag_optDSM=True`           | `load_profile_emulator()` imports `opt_DSM_all_user_appliance_start_time_dict.pkl`                                                                                                           | Outside the minimum baseline under `LOAD-REQ-01`; identify its file, callers, and persistence dependencies under `LOAD-D01` before any removal decision. |
 | `ott_year()` / optimized DSM | Imported by the LOAD module and called from `create_optimal_appliance_start_time_dictionary()`, but no call from the main baseline wrapper                                                     | Outside the minimum baseline under `LOAD-REQ-01`; the unused/incompletely integrated path is included in `LOAD-D01`. The optimizer uses hard-coded `96` intervals and `3` kW assumptions. |
 | DSM output consumption         | DSM CSV is written by the emulator, while `load_profile_all_users()` imports `filename_emulated_load_profile`, not `filename_DSM_emulated_load_profile` (`Functions_General.py:858-860`) | Not a baseline blocker under `LOAD-REQ-01`. The incomplete integration supports decluttering candidate `LOAD-D01`; deletion remains subject to Step 3 dependency checks. |
@@ -166,8 +172,11 @@ The preserved Step 1 baseline execution also records 28 main notebook cells with
 
 | ID | Candidate | Evidence | Classification | Dependencies and required checks |
 |---|---|---|---|---|
-| `LOAD-D01` | Simple DSM branch, DSM output generation, DSM-specific start-time generation, optimized DSM adapter, and optimizer package | `LOAD-REQ-01`; `run_load_emulator_v1()` calls DSM when registry flags are present, but downstream assembly reads the ordinary emulated CSV; optimized path is not called by the baseline | `INVESTIGATE` for Step 3; candidate for later deprecation/deletion | Trace references to DSM configuration keys, registry `flag_DSM`, notebooks, imports, generated CSVs, pickles, and any external callers. Verify that ordinary v1 output and ENERGY baseline remain unchanged after suspension/removal. No deletion authorized here. |
-| `LOAD-D02` | Last-generated appliance start-time dictionary reuse: `flag_last_dict`, import branch, and persisted `all_user_appliance_start_time_dict.pkl` replay contract | `LOAD-REQ-05`; the default baseline sets the flag false, no baseline requirement for exact schedule replay exists, and the import path has no compatibility validation | Candidate for later deprecation/deletion; final Step 3 classification pending reference and dependency checks | Search notebooks, external callers, configuration, documentation, and tests for replay use. Determine whether the pickle remains required by ordinary profile generation or only by reuse. Preserve ordinary start-time generation and seeded reproducibility under `LOAD-B01`; verify 15-minute provider baselines and output schemas after removal. Reopen only if a human requirement for exact schedule replay is established. No deletion authorized here. |
+| `LOAD-D01` | Simple DSM branch, DSM output generation, DSM-specific start-time generation, optimized DSM adapter, and optimizer package | `LOAD-REQ-01` and now explicit `LOAD-REQ-07`; simple DSM is reachable from registry flags, while optimized DSM is reachable only through optional flags/helper calls. Repository search found no notebook or source call to `create_optimal_appliance_start_time_dictionary()`. | `REMOVE` candidate | Later decluttering must remove the simple-DSM branch, `DSM_load_profile_emulator()`, `create_all_user_appliance_DSM_start_time()`, `flag_DSM`/`flag_optDSM` control paths, `create_optimal_appliance_start_time_dictionary()`, the optimizer import/package, DSM-only output/pickle paths, and DSM-only configuration/registry references. Preserve ordinary v1 generation and `filename_emulated_load_profile`; verify the 15-minute baseline and provider scenarios after removal. No further scope decision is pending. |
+| `LOAD-D05` | Unreferenced `extract_single_appliance_df()` helper | Definition at `src/Functions_Load_Emulator_and_DSM.py:1541`; no repository caller was found, and `LOAD-REQ-08` confirms that no external workflow uses it. | `REMOVE` candidate | Remove the helper during later decluttering. Verify module import and the retained v1 tutorial workflow; no replacement is required because the function has no supported consumer. No further usage decision is pending. |
+| `LOAD-D06` | Duplicate and unused imports in `Functions_Load_Emulator_and_DSM.py` (`numpy` and `simple_colors` imported twice; `date` and `holidays` have no in-module references) | Direct source inspection and symbol search show duplicate imports and no uses for `date` or `holidays`; functional calls use `datetime`, `calendar`, and `warnings` instead. | `REMOVE` candidate | Apply only as a later language/decluttering change. Verify import smoke tests and the main/v1 load tutorial paths; this candidate has no intended computational behavior. |
+| `LOAD-D07` | Retained `input_emulator_v2` workbook tree | The tracked v2 files under `files/energy/input/load_emulator/input_emulator_v2/` have no source, notebook, configuration, or audit-map references. The executable LOAD path imports only the v1 workbook keys. | `REMOVE` candidate | Confirm no external data-delivery contract requires the files, then remove the obsolete inputs without changing v1 configuration. Verify package import, v1 tutorial execution, and the approved 15-minute provider scenarios. |
+| `LOAD-D08` | Tracked Python bytecode under `files/energy/input/DSM_optimizer/**/__pycache__/` | `git ls-files` shows `.pyc` artifacts, while the optimizer source imports `.py` modules and no runtime contract requires committed bytecode. | `REMOVE` candidate | Confirm repository policy for generated artifacts and remove only tracked bytecode in a later decluttering change. Because `LOAD-D01` is approved for deletion, no optimizer import verification is required after the DSM removal; verify that the retained v1 package imports cleanly instead. |
 
 ## 9. Debugging handoff candidates
 
@@ -244,7 +253,7 @@ Both new executions emitted the same Windows ZMQ Proactor `RuntimeWarning` obser
 | Map internal calls, callers, callees, and configuration branches         | PASS   | Ordinary, provider-selection, reuse, and DSM branches documented; reuse and DSM are explicitly outside the minimum baseline |
 | Build useful call graph; distinguish static and runtime paths            | PASS   | Static graph is separated from preserved baseline execution evidence                                                  |
 | Identify alternative implementations/provider selection/dynamic dispatch | PASS   | v1 emulator and ARERA/real/workbook providers identified; all three requested non-emulator providers are runtime-confirmed by `LOAD-RUN-02` through `LOAD-RUN-04`; DSM is out of minimum baseline |
-| Identify loops/repeated timestep execution/unresolved reachability       | PASS   | Day/user/appliance loops and 96-slot construction documented; reuse is assigned to `LOAD-D02`, DSM to `LOAD-D01`, and `LOAD-RUN-01` confirms the 1-hour path is blocked upstream before LOAD |
+| Identify loops/repeated timestep execution/unresolved reachability       | PASS   | Day/user/appliance loops and 96-slot construction documented; replay and reduced-appliance alternatives are preserved under `LOAD-REQ-08`, DSM is assigned to `LOAD-D01`, and `LOAD-RUN-01` confirms the 1-hour path is blocked upstream before LOAD |
 | Trace main inputs to producers and outputs to consumers                  | PASS   | Registry/workbooks/probabilities -> CSV -> `carichi.csv` -> ENERGY trace documented                                 |
 | Record structures, transformations, units, and time conventions          | OPEN   | Structures and 15-minute indexing are traceable; missing-value semantics are established by `LOAD-REQ-06`, while exact numeric units and the approved missing-data handling policy require joint review |
 | Identify shared-state mutations                                          | PASS   | Pickle/CSV persistence, module globals in shared profile builder, and overwrite behavior are identified               |
@@ -254,12 +263,12 @@ Both new executions emitted the same Windows ZMQ Proactor `RuntimeWarning` obser
 
 1. LOAD, GEN, and ENERGY owners must confirm whether the v1 emulator is intended to support `delta_t: "1H"`; current code evidence is centered on 96 quarter-hour slots.
 2. LOAD and ENERGY owners must confirm the unit of each profile column and approve the handling policy for missing data at `INT-02`; semantic classification is fixed by `LOAD-REQ-06`.
-3. Step 3 must assess `LOAD-D01` dependencies and define preservation checks before any DSM deprecation/deletion decision.
+3. Step 3 assessed `LOAD-D01` dependencies and defined preservation checks; `LOAD-REQ-07` now authorizes the later deletion classification for DSM and all DSM-only paths, but does not authorize source changes in this audit.
 4. Address `LOAD-B02` during debugging and rerun `LOAD-RUN-01`; route any downstream 1-hour issues to stable decluttering/debugging candidates.
 5. Later verification should independently check appliance-profile energy conservation across midnight, output alignment with the generated calendar, and seeded reproducibility after `LOAD-B01`. Those checks are not executed as part of this Step 2 deliverable.
 6. Address `LOAD-B03` and identify an authoritative real-profile dataset and provenance before treating `LOAD-RUN-03` as a scientific rather than structural/provider-path baseline.
 7. Preserve `LOAD-RUN-02`, `LOAD-RUN-03`, and `LOAD-RUN-04` as required provider integration/regression scenarios.
-8. Step 3 must assess `LOAD-D02` references and dependencies before deprecating/deleting dictionary reuse; reopen the baseline-scope decision only if exact appliance-schedule replay becomes an explicit requirement.
+8. `LOAD-REQ-08` supersedes the earlier replay decluttering recommendation: `flag_last_dict`, `flag_all_appliance`, and the persisted start-time dictionary required for replay are supported scenario functionality and have been removed from the Decluttering Candidate Register.
 
 ## 14. Human exit-gate decision
 
@@ -273,6 +282,42 @@ The following conclusions are explicitly withheld:
 4. **Real-profile baseline readiness:** no conclusion that real-profile selection is committed and reproducible until `LOAD-F02`/`LOAD-B03` is addressed.
 5. **Real-profile scientific suitability:** no approval of data provenance or representativeness until an authoritative real-profile dataset is identified and assessed.
 
-DSM remains outside the minimum baseline under `LOAD-REQ-01` and decluttering candidate `LOAD-D01`. Dictionary reuse remains outside the minimum baseline under `LOAD-REQ-05` and decluttering candidate `LOAD-D02`; seeded execution under `LOAD-REQ-02`/`LOAD-B01` remains the required reproducibility mechanism.
+DSM remains outside the minimum baseline under `LOAD-REQ-01` and is approved for later deletion under `LOAD-REQ-07` and `LOAD-D01`. The ordinary start-time dictionary and its `flag_last_dict` replay path are preserved under `LOAD-REQ-08`; seeded execution under `LOAD-REQ-02`/`LOAD-B01` remains the required reproducibility mechanism for newly generated baseline profiles.
 
 This gate confirmation approves the accuracy and technical completion status of the Step 2 artifact. It does not approve the five withheld conclusions, authorize decluttering/debugging changes, or by itself authorize a subsequent audit step.
+
+## 15. Step 3 checklist status
+
+| Check | Status | Evidence / limitation |
+|---|---|---|
+| Identify apparently unused functions, classes, scripts, imports, parameters, and intermediate results | `PASS` | Candidate register covers the unreferenced helper, duplicate/unused imports, v2 input tree, tracked bytecode, and DSM/optimizer paths. Replay and reduced-appliance modes were reviewed and excluded from the register as supported alternatives. |
+| Check potential dynamic, test, external, and alternate-mode references before declaring a component unused | `PASS` | Repository-wide search covered Python, notebooks, YAML, Markdown, and tracked LOAD inputs. `LOAD-REQ-08` resolves the external-usage question for `extract_single_appliance_df()` and preserves the two supported scenario alternatives. |
+| Identify legacy/superseded implementations and multiple implementations; assess scientific equivalence | `PASS` | The retained v1 path is the only executable load-emulator implementation referenced by source/configuration; the tracked v2 workbook tree is unreferenced and is classified separately. DSM/simple and optimized branches are alternatives, not claimed scientifically equivalent to ordinary v1. |
+| Identify optional, experimental, incomplete, or out-of-baseline features and confirm baseline relevance | `PASS` | `LOAD-REQ-01` and `LOAD-REQ-05` establish DSM and exact schedule replay as outside the minimum baseline; reduced-appliance and optimized paths remain optional/uncertain rather than removed. |
+| Identify removal dependencies, risks, and checks needed to protect required behavior | `PASS` | Each candidate records dependencies and preservation checks. The decisive dependency is the ordinary start-time pickle, which is still consumed by DSM and optimized-DSM paths. |
+
+## 16. Step 3 revision and evidence note
+
+The reviewed Step 2 artifact recorded commit `f3c9c3aea4da9823455fd1022b34209369e7a0a3`. This Step 3 assessment was performed at commit `78b40e4b64f0b9fa78ec01a18b8e1947920ad7c2`, which adds the Step 2 functional-map artifact but does not change the LOAD source, configuration, notebooks, or optimizer files. The source baseline is therefore unchanged for the candidate evidence; the artifact itself is updated to record the current analyzed revision.
+
+Evidence used for the Step 3 classification:
+
+- `CODE`: `src/Functions_Load_Emulator_and_DSM.py:18-19, 212-598, 612-1023, 1435-1518, 1541-1807`; `src/Functions_Energy_Model.py:1960-1967`; `src/Functions_General.py:795-895`; `files/energy/input/DSM_optimizer/main.py:1-104`.
+- `CODE`: repository-wide symbol/reference search across `*.py`, `*.ipynb`, `*.yml`, and `*.md`.
+- `REQUIREMENT`: `LOAD-REQ-01` and `LOAD-REQ-05` recorded in this artifact and accepted by the responsible researcher on 2026-12-21; `LOAD-REQ-07` through `LOAD-REQ-09` recorded from the responsible researcher's explicit decisions on 2026-12-22.
+- `RUNTIME`: preserved Step 2 baseline records for ordinary v1, simple DSM, and provider scenarios; no new runtime execution was required to classify static removal candidates.
+
+No candidate is a confirmed functional defect. `REMOVE` means a later removal candidate with the stated prerequisites, not an authorized deletion.
+
+## 17. Step 3 handoff and exit gate
+
+**Status: COMPLETE — confirmed by responsible researcher Giulia Giacomini on 2026-12-22.** The required Decluttering Candidate Register is complete, repository references and alternate-path dependencies were checked, removal prerequisites are recorded, and every candidate classification has a human decision. `LOAD-REQ-07` makes `LOAD-D01` a definite later-deletion candidate; `LOAD-REQ-08` preserves replay and reduced-appliance functionality and makes `LOAD-D05` a definite later-deletion candidate; `LOAD-REQ-09` accepts `LOAD-D06`, `LOAD-D07`, and `LOAD-D08` as later removal candidates.
+
+Human decisions:
+
+1. Preserve replay and reduced-appliance modes under `LOAD-REQ-08`.
+2. Remove `LOAD-D01` during later decluttering while preserving the ordinary dictionary replay path.
+3. Remove `LOAD-D05` during later decluttering.
+4. Remove `LOAD-D06`, `LOAD-D07`, and `LOAD-D08` during later decluttering under `LOAD-REQ-09`.
+
+Recommended next step: use this approved register to scope separately authorized decluttering actions and execute their recorded preservation checks. Completing Step 3 does not itself authorize source or data deletion or automatically advance to another audit step.
