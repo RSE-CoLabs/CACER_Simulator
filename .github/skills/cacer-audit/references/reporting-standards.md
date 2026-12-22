@@ -95,6 +95,7 @@ For each relevant scientific model, include:
 6. Intended-versus-implemented-versus-reference comparison, including classification of discrepancies.
 7. Scientific references with provenance classification.
 8. **Input Data Register:** original source where traceable, repository file/service, units, resolution, coverage, transformations from original data to consumed model input, missing-data treatment, and suitability.
+9. **Step-5 model-quality assessment:** evidence-supported strengths, weaknesses, applicability limits, and areas for later improvement. Distinguish accepted scientific requirements from implementation defects and route improvements to later verification, findings, or intervention artifacts rather than implementing them during the audit.
 
 For sections without scientific equations, state `N/A` and document their data or orchestration semantics instead. Do not manufacture a mathematical model.
 

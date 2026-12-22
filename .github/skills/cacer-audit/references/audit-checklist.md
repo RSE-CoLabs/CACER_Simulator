@@ -126,6 +126,7 @@
 **Scientific adequacy**
 
 - [ ] Evaluate physical meaning, dimensional consistency, assumptions, simplifications, applicability, and relevant numerical choices.
+- [ ] Provide an explicit model-quality assessment covering evidence-supported strengths, weaknesses, applicability limits, and areas for later improvement; link improvement areas to verification, findings, or intervention planning without implementing them.
 - [ ] Compare with available scientific/technical references and approved requirements; distinguish justified simplifications, unsupported choices, confirmed discrepancies, and open questions.
 - [ ] Identify limitations and scenarios where the model may not be valid.
 
@@ -137,7 +138,7 @@
 - [ ] Assess data quality, missing values, representativeness, and consistency with model assumptions where relevant.
 - [ ] Flag unknown provenance or incompatible input assumptions rather than filling gaps by inference.
 
-**Required output:** Updated Scientific Model Specification and Input Data Register, with adequacy conclusions and limitations.
+**Required output:** Updated Scientific Model Specification and Input Data Register, with adequacy conclusions, explicit model strengths and weaknesses, applicability limits, and evidence-linked areas for later improvement.
 
 **Exit gate:** Scientific suitability and input provenance have been assessed to the extent evidence allows; consequential uncertainties are classified.
 

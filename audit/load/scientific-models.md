@@ -3,16 +3,16 @@
 | Field | Value |
 |---|---|
 | Section / scope | `LOAD` - retained v1 appliance-level demand emulation, provider assembly, and DSM alternatives |
-| Audit step(s) | Step 4: Scientific and Mathematical Model Reconstruction |
+| Audit step(s) | Steps 4–5: Scientific and Mathematical Model Reconstruction; Scientific Model and Input Data Assessment |
 | Owner / reviewer | Giulia Giacomini; reconstruction reviewed and Step-4 gate confirmed on 2026-12-22 |
-| Source baseline | Git commit `5518df0df81d1c0c2a34aba17e1b2bd9d95a2960`; worktree was clean when inspected |
+| Source baseline | Git commit `9a5274242f6ede8603831f8c4e14a674f06f137d`; worktree was clean before the Step-5 artifact update |
 | Environment | Windows; approved `.venv` Python 3.11.9 baseline; `config.yml`; retained v1 workbooks and provider inputs |
-| Artifact status | Reviewed by Giulia Giacomini on 2026-12-22; unknown/partial provenance accepted as a non-blocking limitation |
+| Artifact status | Reviewed; Step 4 confirmed `CONDITIONALLY COMPLETE` and Step 5 confirmed `COMPLETE` by Giulia Giacomini on 2026-12-22 |
 | Last updated | 2026-12-22 |
 
-This artifact reconstructs what the current code calculates. It does not certify the
-scientific adequacy or provenance of the workbook probabilities and appliance values,
-or implementation compliance with the confirmed LOAD-to-ENERGY requirements.
+This artifact reconstructs what the current code calculates and records the
+Step-5 scientific-adequacy assessment. Scientific acceptance is distinct from
+implementation compliance with the confirmed LOAD-to-ENERGY requirements.
 Execution-flow and function inventory details remain
 in the [LOAD functional map](functional-map.md).
 
@@ -260,25 +260,145 @@ The responsible researcher has classified DSM as outside the minimum baseline
 decluttering analysis. This specification documents it as an alternative and
 does not treat its presence as evidence that the baseline requires DSM.
 
-## 5. Input Data Register
+## 5. Step-5 scientific adequacy and provenance assessment
+
+### 5.1 Adequacy checks
+
+The assessment is limited to evidence available in the repository and the
+approved LOAD requirements. It evaluates whether the inputs are structurally
+and scientifically suitable for the intended one-year demand-profile use; it
+does not certify historical provenance or replace the later implementation and
+interface verification steps.
+
+| Topic | Evidence and assessment | Status |
+|---|---|---|
+| Physical meaning and dimensional consistency | `LOAD-REQ-10` defines timestep energy (`kWh/15min` at 15-minute resolution and `kWh` at hourly resolution). The responsible researcher has confirmed the v1 values and provider semantics as the authoritative scientific source under `LOAD-REQ-16`/`LOAD-REQ-17`. Reassessment is required only if simulation evidence reveals an inconsistency. | `PASS` |
+| Appliance-profile numerical quality | The Step-5 diagnostic found 96x7 v1 profiles, zero NaNs, zero negative values, and non-zero support consistent with the seven appliance columns. The responsible researcher accepts their calibration for the intended reference application under `LOAD-REQ-16`. | `PASS` |
+| Usage-probability inputs | `daily_usage_probability` and `daily_usage_probability_DSM` are 96x7, `num_of_uses` is 3x7, and `week_usage_probability` is 5x3; all contain finite values in the observed ranges. `LOAD-REQ-23` accepts the fixed distributions and one-to-three-use cap for retained v1 unless simulation evidence reveals an inconsistency. | `PASS` |
+| Temporal assumptions | The v1 model fixes 96 quarter-hour positions, repeats the profile over configured days, carries appliance tails across midnight, and maps Italian holidays to `Sunday`. `LOAD-REQ-17` confirms the 15-minute and hourly scientific semantics. The actual hourly calendar failure remains an implementation inconsistency under `LOAD-B02`/`LOAD-B04`, not an open scientific requirement. | `PASS` for scientific requirement; implementation issue retained |
+| Provider coverage and suitability | ARERA has 79,344 finite rows covering all 12 months, three day types, five power classes, and 24 hours without duplicate composite keys. The workbook provider exposes 15-minute tables and yearly corrections. The responsible researcher confirms that original-source documentation exists and will be supplied by the end of debugging (`LOAD-REQ-18`). | `PASS`; documentation follow-up recorded |
+| Missing-data semantics | Preserved 15-minute generated outputs and `carichi.csv` contain no NaNs or negative numeric values. `LOAD-REQ-12` defines the required actionable rejection policy, and `LOAD-REQ-19` confirms that implementation belongs to debugging under `LOAD-B05`. | `PASS` for policy; implementation pending |
+| Population and scenario representativeness | The retained v1 execution uses a common fixed set of appliance profiles and probability tables for every emulated user. `LOAD-REQ-21` defines this intentionally as one fully equipped household archetype and classifies the unconsumed ownership/family sheets as `LOAD-D09` for later removal after preserving required provenance. | `PASS` for the approved v1 scope |
+
+### 5.2 Underlying model quality assessment
+
+#### Strengths
+
+1. **Transparent and interpretable construction.** The output is an explicit
+   sum of named appliance profiles placed at sampled start times. Each generated
+   contribution can be traced to a workbook profile, probability vector, and
+   placement operation.
+2. **Sub-hourly temporal detail.** The retained model operates at 15-minute
+   resolution and represents appliance cycles rather than only annual or daily
+   totals.
+3. **Explicit midnight continuation.** Appliance cycles that start late in a
+   day are carried into the following day, avoiding artificial truncation at
+   every internal day boundary.
+4. **Scenario alternatives.** Replay of persisted schedules, reduced-appliance
+   execution, multi-use control, and provider selection support reproducible or
+   comparative scenarios once the seed and validation issues are addressed.
+5. **Provider interoperability.** Emulated, ARERA, real-profile, and workbook
+   inputs are normalized into the same datetime-indexed LOAD-to-ENERGY
+   interface.
+6. **Human-confirmed physical contract.** Timestep-energy units and hourly
+   aggregation are explicit under `LOAD-REQ-10`, `LOAD-REQ-11`,
+   `LOAD-REQ-16`, and `LOAD-REQ-17`.
+
+#### Weaknesses and applicability limits
+
+1. **Homogeneous emulated households.** Every emulated user draws from the same
+   seven appliance profiles and probability distributions. The registry selects
+   whether a user is emulated, but it does not select household composition,
+   occupancy, appliance ownership, or a family archetype.
+2. **Single-archetype scope.** V1 deliberately represents one fully equipped
+   household archetype. It is not a population-synthesis model.
+   `flag_all_appliance=False` provides a coarse reduced-appliance alternative
+   by removing `washing_machine` and `dish_washer` for every simulated user.
+   The unused heterogeneity sheets are `LOAD-D09`.
+3. **Limited activation modelling.** With the wrapper default
+   `flag_daily_activation=True`, all appliances are activated each day and the
+   weekday activation probabilities are bypassed. When the flag is false, only
+   washing-machine activation uses `week_usage_probability`; the dishwasher
+   row present in that sheet is not consumed. This may be a deliberate
+   simplified scenario, but its scientific intent is not documented.
+4. **Accepted behavioural simplification.** Start times are sampled
+   independently across users and appliances except for within-appliance
+   spacing. Occupancy, co-use, household routines, and event correlations are
+   not represented. `LOAD-REQ-23` accepts this trade-off because those features
+   would add substantial state and calibration complexity without a current
+   baseline requirement.
+5. **Accepted fixed distributions.** The same start-time distributions and the
+   one-to-three-use cap apply throughout the year. `LOAD-REQ-23` accepts them
+   unless simulation evidence shows a material inconsistency. The lower-cost
+   improvement is `LOAD-B07`: use the existing day-category activation
+   probabilities for the two flexible appliances.
+6. **Annual boundary approximation.** Midnight spillover is propagated between
+   simulated days, but there is no pre-simulation carry-in and the final day's
+   carry-out is not emitted. `LOAD-REQ-24` accepts this as negligible for the
+   annual reference baseline; short-window simulations remain unvalidated.
+7. **Stochastic reproducibility is not controlled.** Python and NumPy random
+   sources are unseeded (`LOAD-B01`).
+8. **Known implementation limitations affect model realization.** The
+   third-use placement error (`LOAD-B06`), hourly execution blockers
+   (`LOAD-B02`/`LOAD-B04`), and pending missing-data validation (`LOAD-B05`)
+   prevent the implementation from fully realizing all accepted requirements.
+
+#### Evidence-linked areas for later improvement
+
+| Area | Audit handoff |
+|---|---|
+| Preserve v1 as one fully equipped household archetype; remove unused household/family/ownership sheets after preserving required provenance information. | `LOAD-REQ-21`, `LOAD-D09` |
+| Apply existing weekday activation probabilities to both washing machines and dishwashers; do not add occupancy, correlation, seasonality, or population synthesis. | `LOAD-REQ-22`, `LOAD-B07` |
+| Preserve exact stochastic distributions while adding deterministic seed control. | `LOAD-B01` |
+| Document annual-only validity of the boundary approximation; revisit exact conservation only if short-window support becomes a requirement. | Accepted limitation `LOAD-REQ-24`; no debugging action |
+| Correct and verify hourly aggregation, third-use placement, and missing-data rejection. | `LOAD-B02`, `LOAD-B04`, `LOAD-B05`, `LOAD-B06` |
+| Supply provider source documentation by the end of debugging and complete detailed v1 provenance mapping before the audit closes. | `LOAD-REQ-18`, `LOAD-REQ-20` |
+
+### 5.3 Provenance and suitability conclusions
+
+The repository location of each input is established. The responsible
+researcher confirms that provider source documentation exists and will be
+supplied by the end of debugging (`LOAD-REQ-18`). Detailed mapping from the v1
+tables to their original sources remains on hold and must be revisited before
+the end of the audit (`LOAD-REQ-20`). Neither item blocks Step 5.
+
+The v1 inputs are suitable for the approved reference application:
+dimensions, finite values, non-negative appliance values, required provider
+coverage, units, and calibration are accepted under `LOAD-REQ-16` and
+`LOAD-REQ-17`. The
+workbook provider's raw worksheet contains formatting/header NaNs outside the
+consumed table; this was checked and is not by itself evidence of missing
+values in the parsed provider series. The committed configuration also has no
+`filename_load` key, so the real-profile path cannot be selected reproducibly
+without the temporary configuration change already recorded as `LOAD-F02`.
+
+No new scientific discrepancy is confirmed by Step 5. Household composition
+and appliance ownership are outside the retained fixed-archetype v1 scope, and
+their unused workbook sheets are `LOAD-D09`. Provider documentation and
+detailed provenance are scheduled follow-ups, while actual unit, hourly,
+missing-data, or profile-calibration inconsistencies should be reopened only
+when simulation or verification evidence demonstrates one.
+
+## 6. Input Data Register
 
 | ID | Original source / repository input | Consumed by | Physical quantity and unit | Resolution / coverage | Transformations and missing-data treatment | Suitability status |
 |---|---|---|---|---|---|---|
-| `LOAD-IN-01` | `files/energy/input/load_emulator/input_emulator_v1/appliance_load_profile_v1.xlsx`, `load_profile` | `LOAD-M01` | Intended appliance energy: `kWh/15min` (`LOAD-REQ-10`) | 96 rows per day; seven appliances; repeated across configured days | Shifted by sampled start time, padded, carried across midnight, summed | Structure verified; file compliance/provenance open |
-| `LOAD-IN-02` | Same workbook, `appliance_usage_probability_v1.xlsx`, `daily_usage_probability` | `LOAD-M01` | Dimensionless start-time weights | 96 quarter-hour positions per appliance | Normalized implicitly by `random.choices()`; zero weights are retained | Structure verified; empirical provenance open |
-| `LOAD-IN-03` | Same probability workbook, `num_of_uses`, `week_usage_probability` | `LOAD-M01` | Dimensionless categorical weights | 1–3 uses; weekday categories | Used for multi-use count and optional washing-machine activation | Structure verified; empirical provenance open |
+| `LOAD-IN-01` | `files/energy/input/load_emulator/input_emulator_v1/appliance_load_profile_v1.xlsx`, `load_profile` | `LOAD-M01` | Appliance energy: `kWh/15min` (`LOAD-REQ-10`, `LOAD-REQ-16`) | 96 rows per day; seven appliances; repeated across configured days | Shifted by sampled start time, padded, carried across midnight, summed; diagnostic: 0 NaNs and 0 negative values | `PASS`; detailed provenance deferred by `LOAD-REQ-20` |
+| `LOAD-IN-02` | Same workbook, `appliance_usage_probability_v1.xlsx`, `daily_usage_probability` | `LOAD-M01` | Dimensionless start-time weights | 96 quarter-hour positions per appliance | Normalized implicitly by `random.choices()`; zero weights are retained; diagnostic found finite 96x7 data | `PASS` for accepted fixed-archetype model; provenance deferred by `LOAD-REQ-20` |
+| `LOAD-IN-03` | Same probability workbook, `num_of_uses`, `week_usage_probability` | `LOAD-M01` | Dimensionless categorical weights | 1–3 uses; weekday categories | Used for multi-use count and washing-machine activation; `LOAD-B07` extends the existing activation rule to dishwashers | `PASS`; accepted cap under `LOAD-REQ-23` |
 | `LOAD-IN-04` | Same probability workbook, `daily_usage_probability_DSM` | `LOAD-M03` | Dimensionless DSM start-time weights | 96 quarter-hour positions | Replaces flexible-appliance start times for DSM users | Outside minimum baseline; provenance open |
-| `LOAD-IN-05` | `files/energy/input/prelievo_orario_ARERA.csv` | `LOAD-M02` | Intended timestep energy: hourly `kWh`, quarter-hourly `kWh/15min` (`LOAD-REQ-10`) | Hourly, monthly, day-type dependent | Mapped to day type/hour; upsampled when `delta_t="15Min"` | Provider path verified; conversion compliance/provenance open |
-| `LOAD-IN-06` | Configured real-profile CSV (`config.yml:filename_load`) | `LOAD-M02` | Intended timestep energy: `kWh/15min` or hourly `kWh` (`LOAD-REQ-10`) | Datetime-indexed; filtered to configured year for one-year runs | Row-aligned to shared calendar; no random factor | Provider path verified; source suitability/compliance open |
-| `LOAD-IN-07` | `config.yml:filename_carico_input` workbook | `LOAD-M02` | Intended timestep energy: `kWh/15min` or hourly `kWh` (`LOAD-REQ-10`) | Time/day/week workbook tables | Weekly/yearly factors and optional random variation applied | Provider path verified; compliance/provenance open |
+| `LOAD-IN-05` | `files/energy/input/prelievo_orario_ARERA.csv` | `LOAD-M02` | Timestep energy: hourly `kWh`, quarter-hourly `kWh/15min` (`LOAD-REQ-10`, `LOAD-REQ-17`) | 79,344 rows; all months, three day types, five power classes, and 24 hours; no duplicate composite keys | Mapped to day type/hour; upsampled when `delta_t="15Min"` | `PASS`; source documentation due by end of debugging (`LOAD-REQ-18`) |
+| `LOAD-IN-06` | Configured real-profile CSV (`config.yml:filename_load`) | `LOAD-M02` | Timestep energy: `kWh/15min` or hourly `kWh` (`LOAD-REQ-10`, `LOAD-REQ-17`) | Datetime-indexed; filtered to configured year for one-year runs | Row-aligned to shared calendar; no random factor; committed config does not define `filename_load` (`LOAD-F02`) | Scientific suitability accepted; reproducible configuration remains debugging candidate `LOAD-B03`; source documentation due under `LOAD-REQ-18` |
+| `LOAD-IN-07` | `config.yml:filename_carico_input` workbook | `LOAD-M02` | Timestep energy: `kWh/15min` or hourly `kWh` (`LOAD-REQ-10`, `LOAD-REQ-17`) | 15-minute provider tables plus yearly correction sheet | Weekly/yearly factors and optional random variation applied; raw worksheet formatting NaNs are outside the parsed table | `PASS`; source documentation due by end of debugging (`LOAD-REQ-18`) |
 | `LOAD-IN-08` | `config.yml`, user registries, shared calendar | `LOAD-M01`/`LOAD-M02` | Scenario metadata and datetime convention | Configured lifetime and `delta_t` | Selects users/providers and supplies output datetime index | Configuration trace verified |
 
 Zeros are valid load values under `LOAD-REQ-06`. NaN values and absent expected
-timestamps are missing data; the current provider assembly assertion prevents
-NaN values from reaching `carichi.csv`, but the approved scientific response to
-missing data has not been defined.
+timestamps are missing data; the approved response is an actionable error
+directing external completion/preprocessing under `LOAD-REQ-12`. The preserved
+15-minute outputs contain no NaNs, but absent-timestamp and malformed-input
+behavior remains unverified (`LOAD-B05`).
 
-## 6. Step-4 checklist status
+## 7. Step-4 checklist status
 
 | Check | Status | Evidence / limitation |
 |---|---|---|
@@ -291,7 +411,7 @@ missing data has not been defined.
 | Classify theoretical sources and compare intended/implemented/reference formulations | `OPEN` | Exact provenance remains unresolved under `LOAD-REQ-14`; accepted as a recorded non-blocking Step-4 limitation under `LOAD-REQ-15` |
 | Researcher review of reconstruction | `PASS` | Giulia Giacomini reviewed the reconstruction and confirmed the Step-4 gate on 2026-12-22 |
 
-## 7. Requirement decisions, remaining question, and exit gate
+## 8. Step-4 requirement decisions, remaining question, and exit gate
 
 | Question | Resolution |
 |---|---|
@@ -317,3 +437,41 @@ Implementation compliance, runtime confirmation, defect classification, and
 intervention approval belong to Steps 6–8 and do not need to be completed to
 close Step 4. No source change, decluttering action, debugging correction, or
 systematic test is authorized by this artifact.
+
+## 9. Step-5 checklist status
+
+| Check | Status | Evidence / limitation |
+|---|---|---|
+| Evaluate physical meaning, dimensional consistency, assumptions, simplifications, applicability, and numerical choices | `PASS` | Units, calibration, and temporal semantics are confirmed by the responsible researcher (`LOAD-REQ-16`/`LOAD-REQ-17`); strengths, weaknesses, limits, and improvement handoffs are assessed in Section 5.2. |
+| Compare with available references and approved requirements | `PASS` | The responsible researcher is the authoritative source for current scientific acceptance. Provider documentation is due by the end of debugging (`LOAD-REQ-18`), and detailed provenance is deferred to before audit closure (`LOAD-REQ-20`). |
+| Identify limitations and invalid scenarios | `PASS` | Section 5.2 records household homogeneity, activation simplifications, independence assumptions, fixed distributions, boundary treatment, and implementation limitations. Hourly scientific semantics are accepted; actual hourly execution remains blocked by recorded implementation issues. |
+| Enrich the Input Data Register with provider/source, repository path, quantity, units, resolution, coverage, and preprocessing | `PASS` | Section 6 records all traceable repository inputs, transformations, observed coverage, and missing-data semantics. Original sources remain marked unknown rather than inferred. |
+| Trace quantities from original data through loading/preprocessing to consumed values | `PASS` | Repository-to-consumer transformations and units are traceable. Original-document citations are scheduled under `LOAD-REQ-18`/`LOAD-REQ-20`, not treated as a Step-5 blocker. |
+| Assess data quality, missing values, representativeness, and consistency with model assumptions | `PASS` | Available fixtures pass finite/non-negative and coverage checks; missing-data policy is accepted and deferred to debugging implementation. Household heterogeneity is an explicit model limitation and `LOAD-D09` decision, not an unrecorded uncertainty. |
+| Flag unknown provenance or incompatible assumptions without inference | `PASS` | `LOAD-REQ-14` is recorded as partial, unresolved provenance; no undocumented paper attribution is made. |
+
+## 10. Step-5 exit-gate assessment
+
+**Status: COMPLETE — confirmed by responsible researcher Giulia Giacomini on
+2026-12-22.** The updated scientific model specification and Input Data Register
+assess adequacy and provenance to the extent repository evidence allows. The
+Step-5 diagnostic used the approved `.venv` Python 3.11.9 environment and
+`pandas`/`openpyxl` to inspect the inputs listed in Section 6 at revision
+`9a5274242f6ede8603831f8c4e14a674f06f137d`. Its observed dimensions,
+finite/non-negative checks, ARERA coverage, provider workbook coverage, and
+preserved output shapes are recorded directly in Sections 5–6. A separate JSON
+snapshot was intentionally removed as redundant: the reporting standard
+requires traceable evidence, not a machine-readable duplicate.
+
+Units, calibration, temporal semantics, provider suitability, missing-data
+policy, fixed-archetype scope, behavioural simplifications, and annual boundary
+treatment are accepted scientific decisions. Remaining work is explicitly
+routed: implementation inconsistencies and flexible-appliance activation to
+debugging, provider documentation to the end of debugging, detailed provenance
+to before audit closure, and unused household/ownership sheets to `LOAD-D09`.
+None is a Step-5 scientific-adequacy blocker.
+
+The Step-5 gate, `LOAD-D09`, `LOAD-B07`, and the accepted simplifications are
+confirmed by the responsible researcher. This confirmation closes Step 5 but
+does not authorize a code change, execute decluttering/debugging, or
+automatically authorize the next audit step.

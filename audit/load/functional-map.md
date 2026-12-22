@@ -7,7 +7,7 @@
 | Owner / reviewer | Giulia Giacomini                                                                                                                                                                                                                                                 |
 | Source baseline  | Git commit `78b40e4b64f0b9fa78ec01a18b8e1947920ad7c2`; LOAD executable source is unchanged from the reviewed Step 2 revision `f3c9c3aea4da9823455fd1022b34209369e7a0a3` and the approved Step 1 baseline commit `d3df39947264eabfadfe27d39160a7741dcabf62` |
 | Environment      | Windows; approved `.venv` Python 3.11.9 baseline; configuration `config.yml`; retained load-emulator v1 workbooks and DSM optimizer data                                                                                                                     |
-| Artifact status  | Reviewed; Step 2 gate confirmed `CONDITIONALLY COMPLETE` by Giulia Giacomini on 2026-12-21; Step 3 gate confirmed `COMPLETE` by Giulia Giacomini on 2026-12-22                                                                                               |
+| Artifact status  | Reviewed; Step 2 gate confirmed `CONDITIONALLY COMPLETE` by Giulia Giacomini on 2026-12-21; Step 3 gate confirmed `COMPLETE` by Giulia Giacomini on 2026-12-22; post-gate `LOAD-D09` classified `REMOVE` by Giulia Giacomini during Step 5 |
 | Last updated     | 2026-12-22                                                                                                                                                                                                                                                       |
 
 ## 1. Approved boundary and operating modes
@@ -61,6 +61,65 @@ On 2026-12-22, the responsible researcher confirmed that the third-use branch in
 On 2026-12-22, the responsible researcher reported that some v1 LOAD input data derive from a prior paper published by the research centre, but that the source does not cover all inputs and has not yet been identified precisely. This is recorded as `REQUIREMENT LOAD-REQ-14`. Provenance remains open and must be revisited in subsequent audit steps without attributing undocumented inputs to that paper.
 
 On 2026-12-22, the responsible researcher explicitly accepted unknown/partial LOAD input provenance as a recorded non-blocking limitation for Step 4 and confirmed the Step-4 gate as `CONDITIONALLY COMPLETE`. This is recorded as `REQUIREMENT LOAD-REQ-15`. Provenance remains open for subsequent audit steps, but no longer blocks technical closure of Step 4.
+
+On 2026-12-22, the responsible researcher, acting as the authoritative
+scientific source for LOAD, confirmed that the retained v1 appliance values use
+the required timestep-energy units and are scientifically accepted for the
+intended reference application. This is recorded as `REQUIREMENT LOAD-REQ-16`.
+Unit or calibration questions must not be reopened without actual simulation
+evidence of an inconsistency.
+
+On 2026-12-22, the responsible researcher likewise confirmed the intended
+15-minute and hourly LOAD semantics, including the four-quarter-hour summation
+rule already recorded in `LOAD-REQ-11`. This is recorded as `REQUIREMENT
+LOAD-REQ-17`. The scientific requirement is closed; the existing hourly
+calendar/implementation failures remain debugging matters under `LOAD-B02` and
+`LOAD-B04`.
+
+On 2026-12-22, the responsible researcher confirmed that original-source
+documentation exists for the LOAD providers and should be supplied by the end
+of the later debugging phase. This is recorded as `REQUIREMENT LOAD-REQ-18`.
+Its absence from the current repository is accepted for Step 5 and must not be
+treated as evidence that the providers are scientifically unsuitable.
+
+On 2026-12-22, the responsible researcher reaffirmed that missing-data handling
+is already defined by `LOAD-REQ-12` and is to be implemented during debugging.
+This is recorded as `REQUIREMENT LOAD-REQ-19`; Step 5 assesses the policy as
+adequate and leaves implementation compliance to `LOAD-B05`.
+
+On 2026-12-22, the responsible researcher placed detailed v1 source-to-input
+provenance mapping on hold and required it to be revisited before the end of
+the audit. This is recorded as `REQUIREMENT LOAD-REQ-20`. The item is a
+non-blocking audit follow-up unless later evidence reveals an actual scientific
+inconsistency.
+
+On 2026-12-22, the responsible researcher decided that retained v1 should
+remain a single fixed, fully equipped household archetype rather than gain
+household/family ownership sampling during debugging. The unconsumed
+`appliance_owner`, `appliance_availability`, `family_types`, and
+`week_usage_probability_1` sheets are approved as later removal candidate
+`LOAD-D09`, after any information needed for `LOAD-REQ-18`/`LOAD-REQ-20` is
+preserved in authoritative documentation. This is recorded as `REQUIREMENT
+LOAD-REQ-21`.
+
+On 2026-12-22, the responsible researcher selected the low-complexity
+activation improvement: retained v1 should use the existing weekday activation
+probabilities for both washing machines and dishwashers rather than forcing
+both appliances to run every day. This is recorded as `REQUIREMENT
+LOAD-REQ-22` and debugging candidate `LOAD-B07`.
+
+On 2026-12-22, the responsible researcher accepted independent appliance/user
+sampling, fixed annual start-time distributions, and the existing maximum of
+three daily activations as deliberate v1 simplifications unless simulation
+evidence reveals a material inconsistency. This is recorded as `REQUIREMENT
+LOAD-REQ-23`; no occupancy, correlation, seasonality, or expanded activation
+feature is requested.
+
+On 2026-12-22, the responsible researcher accepted omitted end-of-window
+spillover as a sufficient approximation for the annual reference baseline.
+Short-window simulations are not scientifically validated by this decision.
+This is recorded as `REQUIREMENT LOAD-REQ-24`; exact boundary conservation is
+not a debugging requirement unless short-run support is later required.
 
 ## 2. Entry points and execution sequence
 
@@ -158,7 +217,7 @@ The preserved Step 1 baseline execution also records 28 main notebook cells with
 | ID               | Producer / source                                  | Transformation in LOAD                                                                             | Output / consumer                                                  | Structure and known time semantics                                                                                                                                                                                                                     | Status                                                                        |
 | ---------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | `LOAD-DATA-01` | `config.yml`; user registry YAML                 | Select non-producer users with `load_profile_id == "emulated profile"` and optional `flag_DSM` | `run_load_emulator_v1()`                                         | Registry dictionaries; one configured user type can represent multiple users                                                                                                                                                                           | PASS for static trace                                                         |
-| `LOAD-DATA-02` | v1 appliance workbook                              | Weighted start-time selection and appliance profile lookup                                         | Per-user daily 96-row DataFrames                                   | 96 quarter-hour slots; intended unit is `kWh/15min` under `LOAD-REQ-10`; file compliance is not yet independently verified                                                                                                                         | OPEN for implementation/data verification                                     |
+| `LOAD-DATA-02` | v1 appliance workbook                              | Weighted start-time selection and appliance profile lookup                                         | Per-user daily 96-row DataFrames                                   | 96 quarter-hour slots; unit is `kWh/15min` under `LOAD-REQ-10`/`LOAD-REQ-16`                                                                                                                                                                      | PASS for scientific requirement; implementation inconsistency may reopen only with simulation evidence |
 | `LOAD-DATA-03` | v1 usage-probability workbook and calendar         | Daily/weekly weighted activation and optional multi-use selection                                  | Start-time dictionaries                                            | Day-indexed DataFrames; calendar day order must match simulation days                                                                                                                                                                                  | PASS for static trace; runtime path confirmed                                 |
 | `LOAD-DATA-04` | Start-time dictionaries and appliance profiles     | Shift profiles to selected starts; carry spillover across midnight; sum appliances                 | `all_user_load_profile_dict`                                     | Per-user daily matrix, 96 rows per day, then flattened                                                                                                                                                                                                 | PASS for static trace; numeric invariant open                                 |
 | `LOAD-DATA-05` | Flattened per-user dictionaries                    | Concatenate each day and assign calendar datetime index                                            | `emulated_load_profile.csv` or `DSM_emulated_load_profile.csv` | One `datetime` column plus user columns; 35,040 rows for approved one-year 15-minute case                                                                                                                                                            | PASS, runtime-confirmed                                                       |
@@ -195,6 +254,7 @@ The preserved Step 1 baseline execution also records 28 main notebook cells with
 | `LOAD-D06` | Duplicate and unused imports in `Functions_Load_Emulator_and_DSM.py` (`numpy` and `simple_colors` imported twice; `date` and `holidays` have no in-module references) | Direct source inspection and symbol search show duplicate imports and no uses for `date` or `holidays`; functional calls use `datetime`, `calendar`, and `warnings` instead.                                                                                                | `REMOVE` candidate | Apply only as a later language/decluttering change. Verify import smoke tests and the main/v1 load tutorial paths; this candidate has no intended computational behavior.                                                                                                                                                                                                                                                                                                                                                              |
 | `LOAD-D07` | Retained `input_emulator_v2` workbook tree                                                                                                                                    | The tracked v2 files under `files/energy/input/load_emulator/input_emulator_v2/` have no source, notebook, configuration, or audit-map references. The executable LOAD path imports only the v1 workbook keys.                                                                      | `REMOVE` candidate | Confirm no external data-delivery contract requires the files, then remove the obsolete inputs without changing v1 configuration. Verify package import, v1 tutorial execution, and the approved 15-minute provider scenarios.                                                                                                                                                                                                                                                                                                         |
 | `LOAD-D08` | Tracked Python bytecode under `files/energy/input/DSM_optimizer/**/__pycache__/`                                                                                              | `git ls-files` shows `.pyc` artifacts, while the optimizer source imports `.py` modules and no runtime contract requires committed bytecode.                                                                                                                                    | `REMOVE` candidate | Confirm repository policy for generated artifacts and remove only tracked bytecode in a later decluttering change. Because `LOAD-D01` is approved for deletion, no optimizer import verification is required after the DSM removal; verify that the retained v1 package imports cleanly instead.                                                                                                                                                                                                                                     |
+| `LOAD-D09` | Unconsumed v1 probability-workbook sheets: `appliance_owner`, `appliance_availability`, `family_types`, and `week_usage_probability_1` | Repository-wide source search found no reader or symbol reference for these sheets. The retained v1 path reads only `daily_usage_probability`, `num_of_uses`, `week_usage_probability`, and, for DSM, `daily_usage_probability_DSM`. Git history search found no evidence that the retained Python implementation consumed the four sheets. `LOAD-REQ-21` confirms that household heterogeneity will not be integrated into retained v1. | `REMOVE` candidate | Before removal, preserve any source/provenance information needed by `LOAD-REQ-18`/`LOAD-REQ-20` in authoritative documentation. Verify that the retained v1 workbook sheets still load and that ordinary seeded 15-minute emulation remains unchanged. |
 
 ## 9. Debugging handoff candidates
 
@@ -206,6 +266,7 @@ The preserved Step 1 baseline execution also records 28 main notebook cells with
 | `LOAD-B04` | `LOAD-REQ-10`/`LOAD-REQ-11`; LOAD quantities must be timestep energy, and hourly energy must equal the sum of four quarter-hourly values, while the emulator currently constructs fixed 96-slot output                               | Implement and validate explicit timestep-energy semantics and four-to-one hourly aggregation after the shared hourly calendar blocker is corrected                                                                         | For every complete hour, the hourly value equals the sum of its four ordered 15-minute `kWh/15min` values within justified numerical tolerance; annual hourly output has 8,760 rows for 2026; no path interprets the values as kW                                                                                                         | Confirmed future debugging candidate; LOAD with GEN/ENERGY interface verification           |
 | `LOAD-B05` | `LOAD-REQ-06`/`LOAD-REQ-12`; zero is valid, while NaNs and absent expected timestamps are missing and must not be silently repaired                                                                                                  | Validate completeness before profile assembly and raise an actionable error directing the user to preprocess data outside the simulator                                                                                    | A zero-valued complete profile is accepted; any NaN or missing expected timestamp fails before simulation consumption with a message identifying the input and instructing the user to supply complete data; no imputation or zero fill occurs                                                                                              | Confirmed future debugging candidate; applies to every LOAD provider                        |
 | `LOAD-B06` | `LOAD-REQ-13`; the third-use branch checks `start_time_3` but passes `start_time_2` to `add_appliance()`                                                                                                                         | During debugging, pass the third sampled start time for the third activation and preserve independent midnight spillover                                                                                                   | With deterministic distinct starts (for example slots 10, 30, and 60), exactly one appliance cycle appears at each start, including correct spillover; a temporal-profile assertion, not total energy alone, verifies the fix                                                                                                               | Confirmed future debugging candidate; reassess in Steps 6–8 before intervention approval   |
+| `LOAD-B07` | `LOAD-REQ-22`; the default wrapper sets `flag_daily_activation=True`, which bypasses weekday activation probabilities and makes washing machines and dishwashers run at least once every day; when probabilistic activation is enabled, only washing machines consume `week_usage_probability` even though that sheet also contains a dishwasher row | Make activation semantics explicit and apply the existing weekday-category activation probabilities to both washing machines and dishwashers, without adding household composition, occupancy, correlation, or seasonal models | For deterministic random draws, each flexible appliance activates or remains off according to its configured `Working_day`/`Saturday`/`Sunday` probability; inactive days contribute zero cycles; active days retain the accepted one-to-three-use distribution; other appliances and supported scenario flags remain unchanged | Confirmed debugging candidate; low-complexity scientific correction |
 
 ## 10. Additional baseline execution and issue-capture handoff
 
@@ -276,7 +337,7 @@ Both new executions emitted the same Windows ZMQ Proactor `RuntimeWarning` obser
 | Identify alternative implementations/provider selection/dynamic dispatch | PASS   | v1 emulator and ARERA/real/workbook providers identified; all three requested non-emulator providers are runtime-confirmed by `LOAD-RUN-02` through `LOAD-RUN-04`; DSM is out of minimum baseline                                                                                                                                                                                                                                                              |
 | Identify loops/repeated timestep execution/unresolved reachability       | PASS   | Day/user/appliance loops and 96-slot construction documented; replay and reduced-appliance alternatives are preserved under `LOAD-REQ-08`, DSM is assigned to `LOAD-D01`, and `LOAD-RUN-01` confirms the 1-hour path is blocked upstream before LOAD                                                                                                                                                                                                         |
 | Trace main inputs to producers and outputs to consumers                  | PASS   | Registry/workbooks/probabilities -> CSV -> `carichi.csv` -> ENERGY trace documented                                                                                                                                                                                                                                                                                                                                                                              |
-| Record structures, transformations, units, and time conventions          | OPEN   | Structures and 15-minute indexing are traceable; missing-value semantics are established by `LOAD-REQ-06`, while exact numeric units and the approved missing-data handling policy require joint review                                                                                                                                                                                                                                                          |
+| Record structures, transformations, units, and time conventions          | PASS   | Structures and 15-minute indexing are traceable; units are confirmed by `LOAD-REQ-10`/`LOAD-REQ-16`, and missing-data semantics and response are confirmed by `LOAD-REQ-06`/`LOAD-REQ-12`. Implementation remains assigned to later verification/debugging. |
 | Identify shared-state mutations                                          | PASS   | Pickle/CSV persistence, module globals in shared profile builder, and overwrite behavior are identified                                                                                                                                                                                                                                                                                                                                                            |
 | Compare with preliminary interface contracts                             | ISSUE  | `INT-01`/`INT-02` hourly execution is blocked by `LOAD-F01`; real-profile configuration is incomplete under `LOAD-F02`. `LOAD-REQ-10`–`LOAD-REQ-12` now resolve intended timestep-energy units, hourly aggregation, and missing-data handling; implementation compliance and consumer interpretation remain open for later verification. ARERA/real/workbook 15-minute exchanges are runtime-confirmed. DSM is out of baseline under `LOAD-REQ-01`. |
 
@@ -303,6 +364,14 @@ The following conclusions are explicitly withheld:
 4. **Real-profile baseline readiness:** no conclusion that real-profile selection is committed and reproducible until `LOAD-F02`/`LOAD-B03` is addressed.
 5. **Real-profile scientific suitability:** no approval of data provenance or representativeness until an authoritative real-profile dataset is identified and assessed.
 
+This list records the historical Step-2 gate. Later decisions supersede items
+2, 3, and 5 for scientific-requirement purposes: `LOAD-REQ-16`/`LOAD-REQ-17`
+confirm units and temporal semantics, `LOAD-REQ-18` accepts provider
+suitability with documentation due by the end of debugging, and
+`LOAD-REQ-19` confirms the missing-data policy while retaining its
+implementation under `LOAD-B05`. The implementation findings themselves
+remain active.
+
 DSM remains outside the minimum baseline under `LOAD-REQ-01` and is approved for later deletion under `LOAD-REQ-07` and `LOAD-D01`. The ordinary start-time dictionary and its `flag_last_dict` replay path are preserved under `LOAD-REQ-08`; seeded execution under `LOAD-REQ-02`/`LOAD-B01` remains the required reproducibility mechanism for newly generated baseline profiles.
 
 This gate confirmation approves the accuracy and technical completion status of the Step 2 artifact. It does not approve the five withheld conclusions, authorize decluttering/debugging changes, or by itself authorize a subsequent audit step.
@@ -311,7 +380,7 @@ This gate confirmation approves the accuracy and technical completion status of 
 
 | Check                                                                                                      | Status   | Evidence / limitation                                                                                                                                                                                                                                                                             |
 | ---------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Identify apparently unused functions, classes, scripts, imports, parameters, and intermediate results      | `PASS` | Candidate register covers the unreferenced helper, duplicate/unused imports, v2 input tree, tracked bytecode, and DSM/optimizer paths. Replay and reduced-appliance modes were reviewed and excluded from the register as supported alternatives.                                                 |
+| Identify apparently unused functions, classes, scripts, imports, parameters, and intermediate results      | `PASS` | Candidate register covers the unreferenced helper, duplicate/unused imports, v2 input tree, tracked bytecode, DSM/optimizer paths, and the post-gate unconsumed v1 workbook sheets in `LOAD-D09`. Replay and reduced-appliance modes remain supported alternatives. |
 | Check potential dynamic, test, external, and alternate-mode references before declaring a component unused | `PASS` | Repository-wide search covered Python, notebooks, YAML, Markdown, and tracked LOAD inputs. `LOAD-REQ-08` resolves the external-usage question for `extract_single_appliance_df()` and preserves the two supported scenario alternatives.                                                      |
 | Identify legacy/superseded implementations and multiple implementations; assess scientific equivalence     | `PASS` | The retained v1 path is the only executable load-emulator implementation referenced by source/configuration; the tracked v2 workbook tree is unreferenced and is classified separately. DSM/simple and optimized branches are alternatives, not claimed scientifically equivalent to ordinary v1. |
 | Identify optional, experimental, incomplete, or out-of-baseline features and confirm baseline relevance    | `PASS` | `LOAD-REQ-01` and `LOAD-REQ-05` establish DSM and exact schedule replay as outside the minimum baseline; reduced-appliance and optimized paths remain optional/uncertain rather than removed.                                                                                                 |
@@ -332,7 +401,18 @@ No candidate is a confirmed functional defect. `REMOVE` means a later removal ca
 
 ## 17. Step 3 handoff and exit gate
 
-**Status: COMPLETE — confirmed by responsible researcher Giulia Giacomini on 2026-12-22.** The required Decluttering Candidate Register is complete, repository references and alternate-path dependencies were checked, removal prerequisites are recorded, and every candidate classification has a human decision. `LOAD-REQ-07` makes `LOAD-D01` a definite later-deletion candidate; `LOAD-REQ-08` preserves replay and reduced-appliance functionality and makes `LOAD-D05` a definite later-deletion candidate; `LOAD-REQ-09` accepts `LOAD-D06`, `LOAD-D07`, and `LOAD-D08` as later removal candidates.
+**Historical status: COMPLETE — confirmed by responsible researcher Giulia
+Giacomini on 2026-12-22.** The originally reviewed register remains approved:
+`LOAD-REQ-07` makes `LOAD-D01` a definite later-deletion candidate;
+`LOAD-REQ-08` preserves replay and reduced-appliance functionality and makes
+`LOAD-D05` a definite later-deletion candidate; `LOAD-REQ-09` accepts
+`LOAD-D06`, `LOAD-D07`, and `LOAD-D08`.
+
+**Post-gate addendum:** Step 5 identified `LOAD-D09`, the unconsumed
+household/family/ownership workbook sheets. `LOAD-REQ-21` classifies them as a
+later `REMOVE` candidate after required provenance information is preserved.
+This targeted addendum does not invalidate the classifications of `LOAD-D01`
+and `LOAD-D05`–`LOAD-D08`.
 
 Human decisions:
 
@@ -340,5 +420,6 @@ Human decisions:
 2. Remove `LOAD-D01` during later decluttering while preserving the ordinary dictionary replay path.
 3. Remove `LOAD-D05` during later decluttering.
 4. Remove `LOAD-D06`, `LOAD-D07`, and `LOAD-D08` during later decluttering under `LOAD-REQ-09`.
+5. Remove `LOAD-D09` during later decluttering after preserving required provenance information under `LOAD-REQ-18`/`LOAD-REQ-20`.
 
 Recommended next step: use this approved register to scope separately authorized decluttering actions and execute their recorded preservation checks. Completing Step 3 does not itself authorize source or data deletion or automatically advance to another audit step.

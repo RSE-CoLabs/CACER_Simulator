@@ -30,6 +30,11 @@ The audit is diagnostic only:
 6. Create or update the deliverables defined by the checklist.
 7. Evaluate the exit gate, report uncertainties, and stop.
 
+For Step 5, scientific adequacy includes an explicit assessment of the
+underlying model's strengths, weaknesses, applicability limits, and
+evidence-linked areas for later improvement; input-data inspection alone is
+insufficient.
+
 Execute only the requested step. Never advance automatically.
 
 Steps 1, 9, and 10 are centrally coordinated.
