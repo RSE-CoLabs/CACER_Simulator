@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Section / scope | `GRID` - network construction, exchange-profile conversion, pandapower time-series power flow, violation helpers, and grid result persistence |
-| Audit step(s) | Steps 2–3: Execution and Data Flow Reconstruction; Obsolete and Non-Essential Code Identification |
+| Audit step(s) | Steps 2–4: Execution/data-flow reconstruction; obsolete-code identification; scientific and mathematical model reconstruction |
 | Owner / reviewer | Giulia (assigned GRID researcher); ENERGY owner and audit coordinator required for `INT-07`/`INT-12` interface review |
-| Source baseline | Approved Step 1 reference commit `d3df39947264eabfadfe27d39160a7741dcabf62`; Step 3 analyzed HEAD `8215ed8207fd88bcee14a6284e111112fb4509b1`; no local worktree changes |
+| Source baseline | Approved Step 1 reference commit `d3df39947264eabfadfe27d39160a7741dcabf62`; Step 4 analyzed HEAD `da272a2823f97bb11daaa7280a219deb690bc5cf`; no local worktree changes before this audit artifact update |
 | Environment | Windows; `.venv\Scripts\python.exe`; Python 3.11.9; approved `config.yml`; `files\grid\0. input_data\example_network.xlsx`; generated `user_type_energy_exchange.csv` and `example_case.pkl` |
-| Artifact status | Reviewed by GRID researcher Giulia Giacomini; Steps 2 and 3 conditionally complete |
+| Artifact status | Reviewed by GRID researcher Giulia Giacomini; Steps 2–3 conditionally complete; Step 4 confirmed `CONDITIONALLY COMPLETE` on 2026-12-23 in [scientific-models.md](scientific-models.md) |
 | Last updated | 2026-12-23 |
 
 ## 1. Approved boundary and operating modes
@@ -36,6 +36,10 @@ Included modes:
 - Plotting and post-processing/violation helpers as downstream utilities, not part of the core solver loop.
 
 The older `load_flow_simulator()` implementation retained as a fully commented block in `Functions_Grid_Simulator_2.py` is not an active implementation. The active solver is the later modular path beginning at `load_flow_simulator()` (lines 879-917).
+
+The Step 4 mathematical reconstruction is recorded in
+[scientific-models.md](scientific-models.md); this functional map remains the
+authoritative source for execution flow and function inventory.
 
 ## 2. Entry points and execution sequence
 
