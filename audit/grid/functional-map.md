@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Section / scope | `GRID` - network construction, exchange-profile conversion, pandapower time-series power flow, violation helpers, and grid result persistence |
-| Audit step(s) | Step 2: Execution and Data Flow Reconstruction |
+| Audit step(s) | Steps 2–3: Execution and Data Flow Reconstruction; Obsolete and Non-Essential Code Identification |
 | Owner / reviewer | Giulia (assigned GRID researcher); ENERGY owner and audit coordinator required for `INT-07`/`INT-12` interface review |
-| Source baseline | Approved Step 1 reference commit `d3df39947264eabfadfe27d39160a7741dcabf62`; analyzed HEAD `d2ee28880ba9c3362ef4ac3c1c8f6bfb3dbda44f`; no GRID source/config/notebook differences between these revisions |
+| Source baseline | Approved Step 1 reference commit `d3df39947264eabfadfe27d39160a7741dcabf62`; Step 3 analyzed HEAD `8215ed8207fd88bcee14a6284e111112fb4509b1`; no local worktree changes |
 | Environment | Windows; `.venv\Scripts\python.exe`; Python 3.11.9; approved `config.yml`; `files\grid\0. input_data\example_network.xlsx`; generated `user_type_energy_exchange.csv` and `example_case.pkl` |
-| Artifact status | Reviewed by GRID researcher Giulia Giacomini; Step 2 conditionally complete |
+| Artifact status | Reviewed by GRID researcher Giulia Giacomini; Steps 2 and 3 conditionally complete |
 | Last updated | 2026-12-23 |
 
 ## 1. Approved boundary and operating modes
@@ -222,7 +222,91 @@ This is a recommended future debugging/testing contract, not an implemented or a
    The active annual solver returns one flat dictionary of annual DataFrames, not the nested month/day-type structure expected by this utility, and no active notebook caller was found. Each helper returns from inside its first-column loop, so only the first column is evaluated by the current implementation. Its scientific thresholds, intended hosting-capacity role, input producer, and implementation correctness require later GRID scientific/functional audit; it is not yet a removal candidate.
 8. GRID plotting and post-processing helpers remain in scope for subsequent GRID audit steps. Potential overlap with the REPORT section must be consolidated during Steps 9-10 rather than resolved or removed in Step 2.
 
-## 9. Step 2 checklist status
+## 9. Step 3 Decluttering Candidate Register
+
+The register is diagnostic only. `REMOVE` identifies a later removal candidate, not an authorized deletion. `PRESERVE` identifies required or meaningful functionality that must remain available. `INVESTIGATE` identifies uncertain reachability, baseline relevance, or scientific meaning requiring a human decision or centralized review.
+
+The expected upstream contract used below comes from the approved LOAD map: LOAD produces timestamped timestep-energy profiles, with `kWh/15min` at quarter-hourly resolution and `kWh` at hourly resolution; zero is valid consumption, while missing values and absent expected timestamps require explicit handling (`audit/load/functional-map.md`, `LOAD-DATA-05`–`LOAD-DATA-07`, `LOAD-REQ-10`–`LOAD-REQ-12`). GRID candidates must not replace that contract with a power-valued or regenerated upstream input.
+
+| ID | Candidate and location | Evidence and classification | Dependencies, risks, and required verification |
+|---|---|---|---|
+| `GRID-D01` | Fully commented legacy `load_flow_simulator()` block in `src/Functions_Grid_Simulator_2.py:186-425` | `REMOVE` candidate. The block contains no executable function; the active implementation is the modular path `load_time_series()`/`preprocess_profiles()`/`run_time_series_pf()`/`load_flow_simulator()` at `src/Functions_Grid_Simulator_2.py:446-917`. The notebook calls only the active entry point (`4. Tutorial_power_flow_simulator.ipynb` cells invoking `load_flow_simulator()`). | Confirm no external copy-and-paste or documentation workflow depends on the historical block. Remove only the commented block later; preserve the active result schema and rerun the annual grid baseline (`RUN-09`) with 8,760 rows and the 16 persisted result tables. |
+| `GRID-D02` | Companion-scenario upstream regeneration in `initialize_load_flow_simulator()` at `src/Functions_Grid_Simulator_2.py:923-1005` | `INVESTIGATE`. The function is active and used by the baseline, but it regenerates calendar, LOAD, PV/ENERGY, and exchange outputs after temporarily replacing the CACER workbook. This conflicts with `GRID-REQ-02` and `GRID-REQ-04`, which require the canonical CACER scenario and existing LOAD/ENERGY outputs. | Do not remove until the ENERGY-GRID handoff replacement is approved. Preserve the LOAD output structure and timestep-energy semantics, validate POD/timestamp/unit/sign consistency, and verify that GRID consumes the existing exchange profile without rerunning upstream models. Risk: removing it now would eliminate the only current route to the companion 59-POD baseline. |
+| `GRID-D03` | Uncalled voltage-regulating generator branch `create_gens()` at `src/Functions_Grid_Simulator_1.py:438-486` | `REMOVE` candidate. The responsible researcher confirmed that this branch is outside the minimum complete CACER baseline. Repository AST inspection found zero calls; `create_network()` does not invoke it. It creates pandapower `gen` elements with specified active power and voltage setpoint, unlike the active optional `sgen` path, and is not required by the canonical ENERGY exchange-profile workflow. | Remove only in a later decluttering change. Preserve `create_static_gens()` while `GRID-D09` remains open. Verify both GRID module imports, configured network construction, the annual grid notebook, and the 8,760-timestep baseline after removal. |
+| `GRID-D04` | Uncalled storage branch `create_storages()` and `plot_storages_in_net()` at `src/Functions_Grid_Simulator_1.py:520-592` | `REMOVE` candidate. The responsible researcher confirmed that the minimum complete CACER baseline does not require these helpers. Repository search found no caller, and the example workbook has no `storage` sheet (`['categories', 'load', 'bus', 'ext_grid', 'branch(line)', 'branch(trafo)', 'switch']`). This is an optional grid-storage mode, not the upstream CACER BESS path. | Later removal must not remove or confuse the ENERGY-owned CACER BESS behavior. Verify both GRID module imports, configured network construction, the annual grid notebook, and the 8,760-timestep baseline after removal. |
+| `GRID-D05` | Exploratory standard-grid widget `select_and_load_grid()` and its `pandapower.networks` import at `src/Functions_Grid_Simulator_1.py:1665-1777` and `:3` | `REMOVE` candidate. The responsible researcher confirmed that this exploratory utility is outside the minimum complete CACER baseline. No repository notebook or Python caller was found; it loads unrelated IEEE/CIGRE grids rather than the configured CACER Excel network. | Remove only in a later decluttering change. Verify that configured CACER network construction, wildcard notebook imports, plotting calls, and annual power-flow execution remain unchanged. |
+| `GRID-D06` | General voltage and thermal violation reporting: `bus_voltage_violations_analysis()`, `line_loading_issue_analysis()`, and `trafo_loading_issue_analysis()` at `src/Functions_Grid_Simulator_2.py:18-81` | `INVESTIGATE` / provisionally `PRESERVE`. These helpers are not called by the baseline, but identifying voltage, line-loading, and transformer-loading violations is likely valuable to a minimum complete GRID workflow. Their current fixed thresholds, reporting details, and relationship to network-specific element limits have not yet been scientifically assessed. | Preserve through Steps 4–6. Reconstruct the intended limits and outputs, align them with the active annual result DataFrames and network-specific limits, and independently verify multi-element and no-violation cases. Repair and integrate only if scientifically accepted; otherwise reconsider individual helpers during later decluttering. |
+| `GRID-D07` | Uncalled GRID plotting/result-analysis helpers, including `plot_network_with_results()`, `result_analysis()`, voltage/overload plots, and map helpers in `src/Functions_Grid_Simulator_1.py:649-1653` | `PRESERVE` pending centralized review. Repository search found no active caller for most helpers, but the approved GRID scope explicitly includes plotting/post-processing and `plot_network()`/`plot_network_vlevel()` are called by the grid notebook (`4. Tutorial_power_flow_simulator.ipynb`). | Reconcile ownership and overlap with REPORT in Steps 9-10. Preserve notebook-used plotting and persisted result consumers; only classify individual unused helpers after checking report, external, and alternate-mode dependencies. |
+| `GRID-D08` | Apparent unused imports `io` in `src/Functions_Grid_Simulator_2.py:4` and `os` in `src/Functions_Grid_Simulator_1.py:17` | `REMOVE` candidate for later cleanup. Direct symbol search found no executable use; the import smoke test and annual baseline are the required preservation checks. | Apply only as a language/decluttering change, not with solver changes. Verify both module imports, wildcard notebook imports, network construction, and annual power-flow execution after removal. |
+| `GRID-D09` | Active optional static-generator branch `create_static_gens()` at `src/Functions_Grid_Simulator_1.py:395-436`, invoked by `create_network(..., flag_gen=True)` at `:63-64` | `INVESTIGATE`. It creates fixed-injection pandapower `sgen` elements and is functionally distinct from `create_gens()`. The minimum baseline uses `flag_gen=False`, while CACER production is already represented upstream in the ENERGY exchange profile; enabling both representations may double-count generation. The current result builder exports `network.gen` results but has no corresponding `network.sgen` result table, so this optional mode is incompletely integrated. | Decide whether explicit network-side static generation is a supported alternative or whether all production must remain represented through the canonical ENERGY exchange profile. Until that decision, preserve the function. If retained, define time-series input, reactive-power semantics, double-counting prevention, and `sgen` result persistence; if removed later, verify that negative-load/net-exchange generation remains correct. |
+| `GRID-D10` | Preliminary hosting-capacity screening: `preliminar_check_hc_analysis_TS()`, `SSVV_check()`, `RVC_check()`, `thermal_limits_check()`, and `check_overloading()` at `src/Functions_Grid_Simulator_2.py:84-184` | `INVESTIGATE`. No notebook caller was found. The wrapper expects a nested month/day-type structure unlike the active flat annual result dictionary, and the individual checks return from inside their first-column loops. The fixed voltage-duration, rapid-voltage-change, and thermal thresholds have not been established as intended CACER requirements. | During Steps 4–5, determine whether hosting-capacity assessment is an intended scientific output. If it is outside CACER's intended application, classify this group `REMOVE`. If retained, reconstruct the scientific criteria, define a compatible producer/result structure, and verify all elements and both voltage-change directions before integration in Step 6. |
+
+### Step 3 reachability diagnostic
+
+Command executed from the repository root:
+
+```powershell
+@'
+import ast
+from pathlib import Path
+from openpyxl import load_workbook
+
+root = Path('.')
+paths = [root / 'src' / 'Functions_Grid_Simulator_1.py', root / 'src' / 'Functions_Grid_Simulator_2.py']
+symbols = [
+    'create_gens', 'create_storages', 'plot_gens_in_net', 'plot_storages_in_net',
+    'plot_loads_in_net', 'plot_network_with_results', 'result_analysis',
+    'voltage_check', 'voltage_analysis', 'plot_voltage_analysis',
+    'plot_line_overloaded', 'plot_trafo_overloaded', 'select_and_load_grid',
+    'preliminar_check_hc_analysis_TS', 'bus_voltage_violations_analysis',
+    'line_loading_issue_analysis', 'trafo_loading_issue_analysis'
+]
+for path in paths:
+    tree = ast.parse(path.read_text(encoding='utf-8'))
+    calls = {name: 0 for name in symbols}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            target = node.func.id if isinstance(node.func, ast.Name) else None
+            if target in calls:
+                calls[target] += 1
+    print(path)
+    for name in symbols:
+        if any(isinstance(n, ast.FunctionDef) and n.name == name for n in tree.body):
+            print(f'{name}_calls_in_grid_source={calls[name]}')
+
+workbook = load_workbook(root / 'files' / 'grid' / '0. input_data' / 'example_network.xlsx', read_only=True)
+print('example_network_sheets=', workbook.sheetnames)
+'@ | .venv\Scripts\python.exe -
+```
+
+Observed output:
+
+```text
+src\Functions_Grid_Simulator_1.py
+create_gens_calls_in_grid_source=0
+create_storages_calls_in_grid_source=0
+plot_gens_in_net_calls_in_grid_source=0
+plot_storages_in_net_calls_in_grid_source=0
+plot_loads_in_net_calls_in_grid_source=0
+plot_network_with_results_calls_in_grid_source=0
+result_analysis_calls_in_grid_source=0
+voltage_check_calls_in_grid_source=1
+voltage_analysis_calls_in_grid_source=0
+plot_voltage_analysis_calls_in_grid_source=0
+plot_line_overloaded_calls_in_grid_source=0
+plot_trafo_overloaded_calls_in_grid_source=0
+select_and_load_grid_calls_in_grid_source=0
+src\Functions_Grid_Simulator_2.py
+preliminar_check_hc_analysis_TS_calls_in_grid_source=0
+bus_voltage_violations_analysis_calls_in_grid_source=0
+line_loading_issue_analysis_calls_in_grid_source=0
+trafo_loading_issue_analysis_calls_in_grid_source=0
+example_network_sheets= ['categories', 'load', 'bus', 'ext_grid', 'branch(line)', 'branch(trafo)', 'switch']
+```
+
+This is static reachability evidence only. It does not exclude external callers, dynamic notebook use, or a supported future grid mode; those uncertainties are preserved in the classifications above. The existing runtime baseline remains the preservation oracle, not evidence that every helper is required.
+
+## 10. Step 2 checklist status
 
 | Check | Status | Evidence / limitation |
 |---|---|---|
@@ -241,3 +325,21 @@ This is a recommended future debugging/testing contract, not an implemented or a
 **Confirmed status: CONDITIONALLY COMPLETE.** GRID researcher Giulia Giacomini confirmed this Step 2 gate status on 2026-12-23. The required GRID functional map is complete for the active baseline path, and the main in-scope calls and data exchanges are traceable with runtime evidence. `GRID-REQ-01` resolves the energy quantity/unit. The condition remains because the current companion-scenario rerun is inconsistent with confirmed requirements, the sign/net-exchange contract is not yet jointly verified, and negative-input/non-convergence paths require targeted later checks. This gate decision does not authorize a source change or a later audit step.
 
 Required human decisions in later authorized work: confirm the exchange sign/net quantity; approve the exact scenario-consistency contract and manifest representation; determine whether GRID may ever consume an explicitly declared CACER user subset; and confirm `delta_t` behavior after checking pandapower constraints. Recommended next step is the next separately authorized audit step for GRID; Step 2 itself stops here.
+
+## 11. Step 3 checklist status
+
+| Check | Status | Evidence / limitation |
+|---|---|---|
+| Identify apparently unused functions, classes, scripts, imports, parameters, and intermediate results | PASS | `GRID-D01`, `GRID-D03`, and `GRID-D08` identify the fully commented legacy solver, unused voltage-regulating generator branch, and unused imports; `GRID-D04`–`GRID-D07` record other optional or uncalled functionality, while `GRID-D09` separates the actively wired static-generator alternative for further investigation. |
+| Check potential dynamic, test, external, and alternate-mode references before declaring a component unused | PASS | Repository-wide notebook/source search and the AST diagnostic were performed; external/public-surface uncertainty remains explicitly classified as `INVESTIGATE` where relevant. |
+| Identify legacy/superseded implementations and multiple implementations; assess whether they are scientifically equivalent | PASS | The commented solver is superseded by the active modular path. `create_gens()` and `create_static_gens()` are documented as non-equivalent: the former is a later removal candidate, while the latter remains `INVESTIGATE` because it is actively wired as an optional fixed-injection mode. |
+| Identify optional, experimental, incomplete, or out-of-baseline features and confirm baseline relevance | PASS | Companion upstream regeneration, optional generator/storage modes, exploratory standard-grid widget, and post-processing overlap are classified with baseline and ownership implications. General violation reporting (`GRID-D06`) is separated from preliminary hosting-capacity screening (`GRID-D10`) so their value can be assessed independently. |
+| Identify removal dependencies, risks, and checks needed to protect required behavior | PASS | Every candidate records prerequisites and preservation checks, including LOAD's timestep-energy output contract and the annual `RUN-09` grid result schema. |
+
+## 12. Step 3 handoff and exit gate
+
+**Confirmed status: CONDITIONALLY COMPLETE — confirmed by responsible GRID researcher Giulia Giacomini on 2026-12-23.** The required GRID Step 3 decluttering register is complete at analyzed HEAD `8215ed8207fd88bcee14a6284e111112fb4509b1`, with evidence-backed `REMOVE` candidates for the fully commented legacy solver, unused voltage-regulating generator branch, unused imports, grid-storage helpers, and the exploratory standard-grid widget, plus explicit `PRESERVE`/`INVESTIGATE` classifications for the remaining uncertain alternatives and post-processing. No source code was modified and no deletion is authorized.
+
+The condition is the unresolved decision for general violation reporting (`GRID-D06`), post-processing ownership (`GRID-D07`), the optional static-generator path (`GRID-D09`), and hosting-capacity screening (`GRID-D10`), plus the required ENERGY-GRID replacement decision before `GRID-D02` can be suspended or removed. `GRID-D03`, `GRID-D04`, and `GRID-D05` are classified as later removal candidates by researcher decision; their classification does not authorize source deletion.
+
+Recommended next action, only after gate confirmation, is to scope separately authorized decluttering work for `GRID-D01`, `GRID-D03`, `GRID-D04`, `GRID-D05`, and `GRID-D08`, while routing `GRID-D02`, `GRID-D09`, and the interface-dependent candidates to the coordinated ENERGY-GRID review. Do not advance automatically to another audit step.
